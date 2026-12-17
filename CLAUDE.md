@@ -44,6 +44,7 @@ Milestone M2 in `docs/BUILD_PLAN.md`:
 - `uv run python tests/fixtures/stt/make_golden.py` rebuilds that fixture; `tests/fixtures/stt/golden_expected.yaml` holds the hand-worked numbers
 - `uv run pg bvc run tests/fixtures/bvc/golden/export --refs tests/fixtures/bvc/golden/refs/refs.jsonl --path tests/fixtures/bvc/golden --replay tests/fixtures/bvc/golden/replay --speed 0 --share 0.4 --accept-open-setup` runs Stage 3 offline
 - `G=tests/fixtures/tts/golden; uv run pg tts calibrate --gold $G/gold/gold.jsonl --judge google:gemini --judge-replay $G/gold/judge.jsonl --out pg-out/tts/calibration.json && uv run pg tts run $G/export --items $G/items.jsonl --path $G --judge google:gemini --judge-replay $G/judge.jsonl --replay $G/replay --speed 0 --accept-open-setup` runs Stage 4 offline (`tests/fixtures/tts/make_golden.py` rebuilds it; `golden_expected.yaml` holds the hand-worked numbers)
+- `G=tests/fixtures/sim/golden; uv run pg sim mocks tests/fixtures/repos/pipecat_clean --out pg-out/sim/mocks.json && uv run pg sim compare --path $G --scenarios $G/scenarios.yaml --copy incumbents=$G/runs --copy leaders=$G/runs --export incumbents=$G/exports/incumbents --export leaders=$G/exports/leaders --mocks pg-out/sim/mocks.json --sample` runs the Stage 5 comparison (`tests/fixtures/sim/make_golden.py` rebuilds it)
 - `uv run python tests/e2e/bootstrap_harness.py pipecat_seeded livekit_seeded` runs the bootstrap prompt headless (needs `claude`; costs credit)
 
 ## Definition of done for any change

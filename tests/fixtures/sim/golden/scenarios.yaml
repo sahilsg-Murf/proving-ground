@@ -1,0 +1,179 @@
+seed: 7
+source_export: export
+personas:
+  calm: Speaks clearly and patiently, answers what is asked.
+  fast: Speaks quickly and gives several details in one breath.
+  noisy: Calls from a busy street; background voices and traffic.
+  accented: Strong regional accent; drops some consonants.
+  code_mixing: Switches between Hindi and English inside sentences.
+  interrupting: Talks over the agent and changes their mind mid-answer.
+scenarios:
+- id: s-001
+  language: mixed
+  persona_kind: code_mixing
+  persona: Switches between Hindi and English inside sentences.
+  goal: In Hinglish, ask for a payment link and confirm the phone number.
+  success: the agent sends the payment link to the confirmed number
+  expected_outcome: completed
+  source_call: c-3007
+  hints:
+    first_caller_turn: mera EMI kitna hai
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  recorded_turns:
+  - utterance_id: c-3007:1
+    text: mera EMI kitna hai
+    text_source: production_stt
+    offset: 2.5
+    end: 4.0
+    audio: audio/s-001/0.wav
+  - utterance_id: c-3007:3
+    text: okay theek hai
+    text_source: production_stt
+    offset: 7.5
+    end: 8.5
+    audio: audio/s-001/1.wav
+  approved: true
+- id: s-002
+  language: en
+  persona_kind: fast
+  persona: Speaks quickly and gives several details in one breath.
+  goal: Ask when the next payment is due and how to pay, then hang up.
+  success: the agent gives the due date and offers a payment link
+  expected_outcome: completed
+  source_call: c-3011
+  hints:
+    first_caller_turn: I already paid
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  recorded_turns:
+  - utterance_id: c-3011:1
+    text: I already paid
+    text_source: production_stt
+    offset: 2.5
+    end: 4.0
+    audio: audio/s-002/0.wav
+  - utterance_id: c-3011:3
+    text: bye
+    text_source: production_stt
+    offset: 7.5
+    end: 8.5
+    audio: audio/s-002/1.wav
+  approved: true
+- id: s-003
+  language: hi
+  persona_kind: calm
+  persona: Speaks clearly and patiently, answers what is asked.
+  goal: Ask for the EMI amount and due date, then end the call.
+  success: the agent states the EMI amount and the due date
+  expected_outcome: completed
+  source_call: c-3012
+  hints:
+    first_caller_turn: बैलेंस बताइए
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  recorded_turns:
+  - utterance_id: c-3012:1
+    text: बैलेंस बताइए
+    text_source: production_stt
+    offset: 2.5
+    end: 4.0
+    audio: audio/s-003/0.wav
+  - utterance_id: c-3012:3
+    text: ठीक
+    text_source: production_stt
+    offset: 7.5
+    end: 8.5
+    audio: audio/s-003/1.wav
+  approved: true
+- id: s-004
+  language: en
+  persona_kind: interrupting
+  persona: Talks over the agent and changes their mind mid-answer.
+  goal: Ask when the next payment is due and how to pay, then hang up.
+  success: the agent gives the due date and offers a payment link
+  expected_outcome: completed
+  source_call: c-3006
+  hints:
+    first_caller_turn: can you call me later
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  approved: true
+- id: s-005
+  language: hi
+  persona_kind: accented
+  persona: Strong regional accent; drops some consonants.
+  goal: Ask for the EMI amount and due date, then end the call.
+  success: the agent states the EMI amount and the due date
+  expected_outcome: completed
+  source_call: c-3001
+  hints:
+    first_caller_turn: मेरी EMI कितनी है
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  approved: true
+- id: s-006
+  language: en
+  persona_kind: calm
+  persona: Speaks clearly and patiently, answers what is asked.
+  goal: Ask when the next payment is due and how to pay, then hang up.
+  success: the agent gives the due date and offers a payment link
+  expected_outcome: completed
+  source_call: c-3005
+  hints:
+    first_caller_turn: I want to pay now
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  approved: true
+- id: s-007
+  language: mixed
+  persona_kind: code_mixing
+  persona: Switches between Hindi and English inside sentences.
+  goal: In Hinglish, ask for a payment link and confirm the phone number.
+  success: the agent sends the payment link to the confirmed number
+  expected_outcome: completed
+  source_call: c-3009
+  hints:
+    first_caller_turn: late fee kyon laga
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  approved: true
+- id: s-008
+  language: en
+  persona_kind: fast
+  persona: Speaks quickly and gives several details in one breath.
+  goal: Ask when the next payment is due and how to pay, then hang up.
+  success: the agent gives the due date and offers a payment link
+  expected_outcome: completed
+  source_call: c-3004
+  hints:
+    first_caller_turn: what is my due date
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  approved: true
+- id: s-009
+  language: mixed
+  persona_kind: interrupting
+  persona: Talks over the agent and changes their mind mid-answer.
+  goal: In Hinglish, ask for a payment link and confirm the phone number.
+  success: the agent sends the payment link to the confirmed number
+  expected_outcome: completed
+  source_call: c-3010
+  hints:
+    first_caller_turn: account number 98••• •••10 hai
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  approved: true
+- id: s-010
+  language: hi
+  persona_kind: interrupting
+  persona: Talks over the agent and changes their mind mid-answer.
+  goal: Ask for the EMI amount and due date, then end the call.
+  success: the agent states the EMI amount and the due date
+  expected_outcome: completed
+  source_call: c-3003
+  hints:
+    first_caller_turn: मुझे लोन बंद करना है
+    last_agent_turn: जी, मैं देखता हूँ।
+    caller_turns: 2
+  approved: true

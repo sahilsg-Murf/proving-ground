@@ -1,0 +1,19 @@
+# Worked out by hand from make_golden.py. 10 scenarios x 3 runs = 30 calls per copy.
+# Hard callers are every persona but calm: scenarios 1, 2, 4, 5, 7, 8, 9, 10 (24 calls).
+scenarios: {count: 10, recorded: 3, hard: 8}
+completion:
+  incumbents: 0.8            # 6 failed runs of 30
+  leaders: 0.9               # 3 failed runs of 30
+  detect: 0.229242           # 2.4865 * sqrt(2 * 0.85 * 0.15 / 30)
+  result: No gap detected
+hard_completion:
+  incumbents: 0.791667       # 19 / 24: (6, 1) is a calm scenario
+  leaders: 0.916667          # 22 / 24
+  detect: 0.253334           # pooled 41 / 48
+  result: Too few calls
+v2v_p90: {incumbents: 1726.5, leaders: 1251.0, result: Faster}   # 1200 + 15 * 35.1; 900 + 10 * 35.1
+recovery_p90: {incumbents: 780.0, leaders: 555.0, result: Faster}  # 760 + 0.5 * 40; 540 + 0.5 * 30
+repair_per_call: {incumbents: 0.166667, leaders: 0.066667}       # 5 / 30; 2 / 30
+tts_errors: {incumbents: 3, leaders: 1}
+broken_flows: 0
+mocks: {mocked: 2, total: 2}                                      # pipecat_clean

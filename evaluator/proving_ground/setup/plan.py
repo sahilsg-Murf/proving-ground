@@ -41,6 +41,7 @@ class Plan:
     accounts: dict = field(default_factory=dict)
     candidates: list[dict] = field(default_factory=list)
     path: str | None = None
+    sim: dict = field(default_factory=dict)  # [sim] pure_tools, allow_hosts
 
     @property
     def line(self) -> tuple[str, int] | None:
@@ -68,6 +69,7 @@ def load_plan(root: Path, path: Path | None = None) -> Plan:
         accounts=data.get("accounts", {}),
         candidates=list(data.get("candidates", [])),
         path=str(path),
+        sim=data.get("sim", {}),
     )
 
 

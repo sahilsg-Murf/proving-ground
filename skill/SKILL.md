@@ -46,4 +46,15 @@ Follow `prompt/BOOTSTRAP.md` stage by stage, and stop at every APPROVE gate.
 - `pg tts run <export dir> --judge <model>`. If the judge is uncalibrated or below the
   gate, the report withholds error counts; say so rather than quoting numbers.
 
+## Stage 5 commands
+- PR 3 adds the `PG_MOCK_TOOLS` flag and nothing else. `pg sim mocks .` must pass.
+  Never run a simulation with a tool that reaches a live system.
+- Copy the network guard from `recipes/sim` and install it when the flag is on.
+- `pg sim scenarios <export dir>`; write each goal and success criterion from its hints;
+  the team approves them. `pg sim check` must pass.
+- One branch per copy (incumbents, leaders) changing only STT or TTS settings. Pick a
+  simulator voice and judge from vendors outside the test.
+- `pg sim suite`, run it, then `pg sim compare`. Report the detectable gap with every
+  result; never call two stacks equal.
+
 Seam recipes live in `recipes/pipecat` (timing now) and `recipes/livekit` (from M3 on).

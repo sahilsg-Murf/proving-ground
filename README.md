@@ -28,6 +28,13 @@ Status: milestones M2 (setup checks and keys) and M3 (export, offline STT, noise
 | `pg tts calibrate --gold gold.jsonl --judge <model>` | 4 | The audio judge's precision and recall on a labelled gold set; counts are withheld below 80% / 60% |
 | `pg tts run <export> --judge <model>` | 4 | Every TTS arm speaks every item at the phone line's rate and encoding; the judge (`--judge-cmd` or `$PG_JUDGE_CMD`, never a tested vendor) listens 3 times per clip; tokens replay at their logged pace for first audio and stop after interrupt (T1 to T5); writes `OfflineTTS.html` |
 | `pg report tts` | 4 | Re-renders `OfflineTTS.html` from `pg-out/tts.json` |
+| `pg sim mocks [path]` | 5 | Every tool (`register_function`, `@function_tool`) behind the `PG_MOCK_TOOLS` flag; exits 1 if one would reach a live system |
+| `pg sim scenarios <export>` | 5 | Seeded scenario drafts matching the call mix; recorded caller turns cut through an 8 kHz line filter |
+| `pg sim check <scenarios.yaml>` | 5 | Every scenario written and approved, clips present |
+| `pg sim suite <scenarios.yaml> --copy A=bot.py --copy B=bot.py` | 5 | Pipecat Evals manifest and scenario files; refuses a simulator voice or judge from a tested vendor |
+| `pg sim allow-hosts` | 5 | `PG_SIM_ALLOW` for the network guard, from the planned vendors' streaming endpoints |
+| `pg sim compare --copy A=results --copy B=results` | 5 | M1 to M6 with the detectable gap; writes `Simulation.html`; exits 1 if a call reached a live system |
+| `pg sim power --calls 180` | 5 | Smallest completion gap a run can detect (one-sided, 95%, 80% power) |
 
 `pg setup check` exits 1 while any check fails, so CI can gate on it. `pg stt run` refuses
 to start while Stage 1 still fails for an STT arm (`--accept-open-setup` overrides), refuses

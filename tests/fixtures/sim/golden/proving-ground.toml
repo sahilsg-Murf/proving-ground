@@ -1,0 +1,25 @@
+# Golden Stage 5 plan.
+[agent]
+name = "collections-hi-en"
+customer = "Lending Co."
+
+[[candidates]]
+arm = "tts"
+vendor = "cartesia"
+role = "incumbent"
+
+[[candidates]]
+arm = "tts"
+vendor = "murf"
+
+[[candidates]]
+arm = "stt"
+vendor = "deepgram"
+role = "incumbent"
+
+[[candidates]]
+arm = "stt"
+vendor = "murf"
+
+[sim]
+allow_hosts = ["api.openai.com"]

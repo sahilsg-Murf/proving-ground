@@ -705,6 +705,274 @@ def tts_run(export_dir, items_path, repo, plan, only, setup_json, accept_open_se
 
 
 @main.group()
+def sim() -> None:
+    """Stage 5: simulation of the whole agent on each stack."""
+
+
+@sim.command("power")
+@click.option("--calls", "calls", multiple=True, type=int, help="Calls per copy (repeat).")
+@click.option("--p", "p", default=0.9, show_default=True, help="Expected task completion.")
+@click.option("--gap", type=float, help="Also print the calls needed for this gap (points).")
+def sim_power(calls, p, gap):
+    """Smallest task-completion gap a run can detect (one-sided, 95%, 80% power)."""
+    from .sim.power import SIZES, calls_needed, detectable_gap  # noqa: PLC0415
+
+    for n in calls or [s for s, _ in SIZES]:
+        say(f"{n:>6,} calls per copy: about {detectable_gap(n, p) * 100:.1f} points")
+    if gap:
+        say(f"a {gap:g}-point gap needs {calls_needed(gap / 100, p):,} calls per copy")
+
+
+@sim.command("mocks")
+@click.argument("path", default=".", type=click.Path(exists=True, file_okay=False))
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+@click.option("--out", "out_path", default="pg-out/sim/mocks.json", show_default=True,
+              type=click.Path(dir_okay=False))
+def sim_mocks(path, plan, out_path):
+    """Mock coverage: every tool behind the PG_MOCK_TOOLS flag. Exits 1 if one is not."""
+    from .sim.mocks import scan  # noqa: PLC0415
+
+    p = _plan(path, plan)
+    tools = scan(Path(path), set(p.sim.get("pure_tools", [])))
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text(json.dumps([t.to_json() for t in tools], indent=1))
+    for t in tools:
+        say(f"{'mocked  ' if t.mocked else 'LIVE    '} {t.name:<24} {t.file}:{t.line}  {t.how}")
+    live = [t for t in tools if not t.mocked]
+    if not tools:
+        say("no tools found (register_function or @function_tool)")
+    if live:
+        fail(f"{len(live)} tool(s) would reach a live system in simulation. Put each behind "
+             "the PG_MOCK_TOOLS flag (its own pull request), or list a tool with no side "
+             "effects under [sim] pure_tools for the team to approve.")
+
+
+@sim.command("allow-hosts")
+@click.option("--path", "repo", default=".", type=click.Path(exists=True, file_okay=False))
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+def sim_allow_hosts(repo, plan):
+    """PG_SIM_ALLOW for the network guard: streaming endpoints of every planned vendor,
+    plus [sim] allow_hosts (the LLM and anything else the team approves)."""
+    from urllib.parse import urlparse  # noqa: PLC0415
+
+    p = _plan(repo, plan)
+    catalog = load_catalog()
+    hosts: list[str] = []
+    for c in p.candidates:
+        spec = catalog.spec(c.get("arm"), c.get("vendor"))
+        for url in ((spec.raw.get("endpoints") or {}).get("websocket", []) if spec else []):
+            h = urlparse(url).hostname
+            if h and h not in hosts:
+                hosts.append(h)
+    hosts += [h for h in p.sim.get("allow_hosts", []) if h not in hosts]
+    say(",".join(hosts))
+
+
+@sim.command("scenarios")
+@click.argument("export_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--n", "n", default=60, show_default=True)
+@click.option("--seed", default=7, show_default=True)
+@click.option("--recorded", default=0.3, show_default=True,
+              help="Share of scenarios that play recorded caller turns.")
+@click.option("--refs", "refs_path", type=click.Path(exists=True, dir_okay=False),
+              help="refs.jsonl: recorded turns carry reference text instead of the "
+                   "production STT text.")
+@click.option("--out", default="pg-out/sim", show_default=True, type=click.Path(file_okay=False))
+def sim_scenarios(export_dir, n, seed, recorded, refs_path, out):
+    """Draft seeded scenarios that match the call mix; write scenarios.yaml and clips."""
+    from collections import Counter  # noqa: PLC0415
+
+    from .sim import scenarios as sc  # noqa: PLC0415
+
+    refs_map = None
+    if refs_path:
+        from .refs.model import load_refs  # noqa: PLC0415
+
+        rows, _ = load_refs(Path(refs_path))
+        refs_map = {r.utterance_id: r.text for r in rows if r.status != "dropped"}
+    drafts = sc.draft(Path(export_dir), n=n, seed=seed, recorded_share=recorded, refs=refs_map)
+    if not drafts:
+        fail("the export has no calls with caller turns")
+    out_dir = Path(out)
+    clips = sc.cut_audio(Path(export_dir), drafts, out_dir)
+    sc.write(out_dir / "scenarios.yaml", drafts, seed, str(export_dir))
+    kinds = ", ".join(f"{k} {v}" for k, v in sorted(
+        Counter(s.persona_kind for s in drafts).items()))
+    say(f"{len(drafts)} scenarios ({kinds}); {clips} recorded caller clips -> "
+        f"{out_dir / 'scenarios.yaml'}")
+    say("Write goal, success and expected_outcome for each from its hints, then have the "
+        "team set approved: true. `pg sim check` must pass before a run.")
+
+
+@sim.command("check")
+@click.argument("scenarios_path", type=click.Path(exists=True, dir_okay=False))
+def sim_check(scenarios_path):
+    """Every scenario written, approved and with its clips. Exits 1 otherwise."""
+    from .sim import scenarios as sc  # noqa: PLC0415
+
+    problems = sc.check(sc.load(Path(scenarios_path)), Path(scenarios_path).parent)
+    for x in problems:
+        say(f"  {x}")
+    if problems:
+        fail(f"{len(problems)} problem(s) in {scenarios_path}")
+    say("scenarios ready")
+
+
+def _pairs(values, what):
+    out = {}
+    for v in values:
+        name, sep, rest = v.partition("=")
+        if not sep or not name or not rest:
+            fail(f"{what} must look like NAME=VALUE, not {v}")
+        out[name] = rest
+    return out
+
+
+def _svc(spec: str) -> dict:
+    service, _, rest = spec.partition(":")
+    out = {"service": service}
+    if rest:
+        out["voice" if service != "ollama" else "model"] = rest
+    return out
+
+
+@sim.command("suite")
+@click.argument("scenarios_path", type=click.Path(exists=True, dir_okay=False))
+@click.option("--copy", "copies", multiple=True, required=True,
+              help="NAME=path/to/bot.py for each copy, incumbents first.")
+@click.option("--path", "repo", default=".", type=click.Path(exists=True, file_okay=False))
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+@click.option("--voice", default="kokoro:af_heart", show_default=True,
+              help="Simulator voice as service:voice; never a vendor under test.")
+@click.option("--judge", "judge_spec", default="ollama:gemma4:12b", show_default=True,
+              help="Judge LLM as service:model; never a vendor under test.")
+@click.option("--transcriber", default="moonshine", show_default=True)
+@click.option("--runs", default=3, show_default=True)
+@click.option("--no-line-filter", is_flag=True)
+@click.option("--out", default="pg-out/sim/pipecat", show_default=True,
+              type=click.Path(file_okay=False))
+def sim_suite(scenarios_path, copies, repo, plan, voice, judge_spec, transcriber, runs,
+              no_line_filter, out):
+    """Write a Pipecat Evals manifest and scenario files for the copies."""
+    from .sim import scenarios as sc  # noqa: PLC0415
+    from .sim.pipecat_evals import SuiteError, write_suite  # noqa: PLC0415
+
+    found = sc.load(Path(scenarios_path))
+    problems = sc.check(found, Path(scenarios_path).parent)
+    if problems:
+        fail("scenarios are not ready; run `pg sim check` first:\n  " + "\n  ".join(problems))
+    named = _pairs(copies, "--copy")
+    if len(named) != 2:
+        fail("give exactly two copies: incumbents and leaders")
+    p = _plan(repo, plan)
+    tested = {c.get("vendor") for c in p.candidates}
+    jsvc, _, jmodel = judge_spec.partition(":")
+    judge = {"eval": {"service": jsvc, **({"model": jmodel} if jmodel else {})},
+             "transcription": {"service": transcriber}}
+    try:
+        manifest = write_suite(found, named, Path(out), tested_vendors=tested,
+                               voice=_svc(voice), judge=judge, runs=runs,
+                               line_filter=not no_line_filter,
+                               clips_root=Path(scenarios_path).parent)
+    except SuiteError as exc:
+        fail(str(exc))
+    say(f"wrote {manifest} ({len(found)} scenarios x {runs} runs x {len(named)} copies)")
+    say("Run it with PG_MOCK_TOOLS=1 and the network guard on, from that folder:")
+    say(f"  PG_MOCK_TOOLS=1 PG_SIM_ALLOW=$(pg sim allow-hosts) PG_SIM_ESCAPES=escapes.jsonl "
+        f"uv run pipecat eval suite {manifest.name}")
+
+
+@sim.command("compare")
+@click.option("--scenarios", "scenarios_path", required=True,
+              type=click.Path(exists=True, dir_okay=False))
+@click.option("--copy", "copies", multiple=True, required=True,
+              help="NAME=results (results.jsonl, a runs dir, or the common format), "
+                   "incumbents first.")
+@click.option("--export", "exports", multiple=True, help="NAME=export dir written by that "
+              "copy during the run (voice-to-voice latency, barge-in recovery).")
+@click.option("--stack", "stacks", multiple=True, help="NAME=what the copy runs, for the "
+              "report, e.g. leaders=\"new TTS + new STT\".")
+@click.option("--escapes", "escapes", multiple=True, help="NAME=escapes.jsonl from the guard.")
+@click.option("--mocks", "mocks_path", required=True, type=click.Path(exists=True,
+                                                                     dir_okay=False),
+              help="mocks.json from `pg sim mocks`.")
+@click.option("--runner", default="Pipecat Evals in audio mode", show_default=True)
+@click.option("--voice-vendor", default="kokoro", show_default=True)
+@click.option("--path", "repo", default=".", type=click.Path(exists=True, file_okay=False))
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+@click.option("--tts-judge", "tts_model", help="Audio judge for TTS errors in context (M5), "
+              "run over each call's recording.")
+@click.option("--tts-judge-cmd")
+@click.option("--tts-judge-replay", type=click.Path(exists=True, dir_okay=False))
+@click.option("--seed", default=7, show_default=True)
+@click.option("--sample", is_flag=True, help="Mark the report as sample data.")
+@click.option("--out", default="pg-out", show_default=True, type=click.Path(file_okay=False))
+def sim_compare(scenarios_path, copies, exports, stacks, escapes, mocks_path, runner,
+                voice_vendor, repo, plan, tts_model, tts_judge_cmd, tts_judge_replay, seed,
+                sample, out):
+    """Compare the two copies on M1 to M6; write sim.json and Simulation.html.
+    Exits 1 if a call reached a live system or a tool is not mocked."""
+    from .report.simulation import render_simulation  # noqa: PLC0415
+    from .sim import results as res  # noqa: PLC0415
+    from .sim import scenarios as sc  # noqa: PLC0415
+    from .sim.compare import Copy, compare  # noqa: PLC0415
+    from .sim.mocks import Tool  # noqa: PLC0415
+
+    named = _pairs(copies, "--copy")
+    if len(named) != 2:
+        fail("give exactly two copies: incumbents and leaders")
+    ex, st, es = _pairs(exports, "--export"), _pairs(stacks, "--stack"), _pairs(escapes,
+                                                                             "--escapes")
+    p = _plan(repo, plan)
+    tested = {c.get("vendor") for c in p.candidates}
+    if voice_vendor.lower() in tested:
+        fail(f"the simulator voice is from {voice_vendor}, a vendor under test")
+    judge = None
+    if tts_model or tts_judge_replay:
+        from .tts.judge import vendor_of  # noqa: PLC0415
+
+        judge = _judge(tts_model, tts_judge_cmd, tts_judge_replay)
+        if vendor_of(judge.model) in tested:
+            fail(f"the TTS judge {judge.model} is from a vendor under test")
+    scenarios = sc.load(Path(scenarios_path))
+    built = []
+    for name, path in named.items():
+        try:
+            rows = res.load(Path(path), name)
+        except (FileNotFoundError, KeyError, ValueError) as exc:
+            fail(f"{name}: cannot read results: {exc}")
+        timing = res.timings(Path(ex[name])) if name in ex else {}
+        tts_errors = None
+        if judge is not None:
+            from .tts.judge import judge_clip  # noqa: PLC0415
+
+            tts_errors = 0
+            for r in rows:
+                if r.recording and Path(r.recording).exists():
+                    v = judge_clip(judge, Path(r.recording), r.agent_text,
+                                   f"{name}|{r.scenario}|{r.run}", repeats=3)
+                    tts_errors += bool(v.error)
+        built.append(Copy(name, st.get(name, name), rows, timing,
+                          res.read_escapes(Path(es[name]) if name in es else None), tts_errors))
+    mocks = [Tool(**t) for t in json.loads(Path(mocks_path).read_text())]
+    summary = compare(built, scenarios, mocks, runner=runner, voice_vendor=voice_vendor,
+                      seed=seed, context={"customer": p.agent.get("customer"),
+                                          "agent": p.agent.get("name")})
+    summary["sample"] = sample
+    out_dir = Path(out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "sim.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
+    (out_dir / "Simulation.html").write_text(render_simulation(summary, _available(out_dir)))
+    for r in summary["rows"]:
+        say(f"{r['measure']}: {r['result']}")
+    say(f"broken flows {summary['broken_flows']} · escapes {summary['escapes']} · tools "
+        f"mocked {summary['mocks']['mocked']} of {summary['mocks']['total']}")
+    say(f"\nreport: {out_dir / 'Simulation.html'}")
+    if summary["escapes"] or summary["mocks"]["mocked"] < summary["mocks"]["total"]:
+        fail("a simulated call reached, or could reach, a live system; the run does not count")
+
+
+@main.group()
 def report() -> None:
     """Re-render reports from saved results."""
 
