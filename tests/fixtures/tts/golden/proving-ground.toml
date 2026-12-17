@@ -1,0 +1,33 @@
+# Golden Stage 4 plan: three TTS arms, no keys.
+[agent]
+name = "collections-hi-en"
+customer = "Lending Co."
+line = "mulaw/8000"
+
+[[candidates]]
+arm = "tts"
+vendor = "murf"
+label = "Murf Falcon"
+service = "pipecat.services.murf.MurfTTSService"
+[candidates.args]
+model = "falcon-2.1"
+voice_id = "hi-IN-ayushi"
+
+[[candidates]]
+arm = "tts"
+vendor = "cartesia"
+role = "incumbent"
+label = "Cartesia Sonic-2"
+service = "pipecat.services.cartesia.CartesiaTTSService"
+[candidates.args]
+model = "sonic-2"
+voice_id = "v1"
+
+[[candidates]]
+arm = "tts"
+vendor = "elevenlabs"
+label = "ElevenLabs Flash v2.5"
+service = "pipecat.services.elevenlabs.ElevenLabsTTSService"
+[candidates.args]
+model = "eleven_flash_v2_5"
+voice_id = "v2"

@@ -1,0 +1,8 @@
+{
+ "first_audio_ms": 300,
+ "stop_ms": 150,
+ "chars_per_s": 15,
+ "first_audio_by_text": {
+  "Thank you for calling Lending Co.": 260
+ }
+}

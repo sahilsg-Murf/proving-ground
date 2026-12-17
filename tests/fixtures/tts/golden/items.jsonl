@@ -1,0 +1,27 @@
+{"id": "t-0001", "kind": "term", "category": "acronym", "term": "EMI", "text": "आपकी EMI ₹12,500 है।", "count": 2}
+{"id": "t-0002", "kind": "term", "category": "name", "term": "Ravindranath", "text": "Namaste Ravindranath ji, kya aap UPI se pay karenge?", "count": 2}
+{"id": "t-0003", "kind": "term", "category": "amount", "term": "₹12,500", "text": "आपकी EMI ₹12,500 है।", "count": 2}
+{"id": "t-0004", "kind": "term", "category": "date", "term": "10 March", "text": "Your EMI of ₹12,500 is due on 10 March.", "count": 1}
+{"id": "t-0005", "kind": "term", "category": "date", "term": "5 March", "text": "Namaste Ravindranath ji, aapka payment 5 March tak ho jayega.", "count": 1}
+{"id": "t-0006", "kind": "term", "category": "name", "term": "Lending Co", "text": "Thank you for calling Lending Co.", "count": 1}
+{"id": "t-0007", "kind": "term", "category": "acronym", "term": "UPI", "text": "Namaste Ravindranath ji, kya aap UPI se pay karenge?", "count": 1}
+{"id": "f-0001", "kind": "fixed", "category": "amount", "term": "₹1,25,000", "text": "आपकी EMI ₹1,25,000 है।", "count": 1}
+{"id": "f-0002", "kind": "fixed", "category": "amount", "term": "₹2,40,000", "text": "कुल बकाया ₹2,40,000 है।", "count": 1}
+{"id": "f-0003", "kind": "fixed", "category": "amount", "term": "₹45,500", "text": "आज ₹45,500 जमा करें।", "count": 1}
+{"id": "f-0004", "kind": "fixed", "category": "amount", "term": "₹1,00,00,000", "text": "लोन की राशि ₹1,00,00,000 है।", "count": 1}
+{"id": "f-0005", "kind": "fixed", "category": "amount", "term": "₹999.50", "text": "शुल्क ₹999.50 है।", "count": 1}
+{"id": "f-0006", "kind": "fixed", "category": "number", "term": "98765 43210", "text": "हमारा नंबर 98765 43210 है।", "count": 1}
+{"id": "f-0007", "kind": "fixed", "category": "date", "term": "15 मार्च 2026", "text": "अगली किस्त 15 मार्च 2026 को है।", "count": 1}
+{"id": "f-0008", "kind": "fixed", "category": "date", "term": "31/12/2025", "text": "आखिरी तारीख 31/12/2025 है।", "count": 1}
+{"id": "f-0009", "kind": "fixed", "category": "ordinal", "term": "3rd", "text": "यह आपकी 3rd किस्त है।", "count": 1}
+{"id": "f-0010", "kind": "fixed", "category": "amount", "term": "₹1,25,000", "text": "Your EMI is ₹1,25,000.", "count": 1}
+{"id": "f-0011", "kind": "fixed", "category": "amount", "term": "₹12,345.50", "text": "The amount due is ₹12,345.50.", "count": 1}
+{"id": "f-0012", "kind": "fixed", "category": "number", "term": "1800 123 4567", "text": "Call us on 1800 123 4567.", "count": 1}
+{"id": "f-0013", "kind": "fixed", "category": "date", "term": "1st April", "text": "The next payment is due on 1st April.", "count": 1}
+{"id": "f-0014", "kind": "fixed", "category": "date", "term": "March 15", "text": "Your statement was generated on March 15.", "count": 1}
+{"id": "f-0015", "kind": "fixed", "category": "ordinal", "term": "21st", "text": "This is your 21st payment.", "count": 1}
+{"id": "u-0001", "kind": "turn", "category": "turn", "term": "आपकी EMI ₹12,500 है।", "text": "आपकी EMI ₹12,500 है।", "count": 1, "source": "c-2001:1"}
+{"id": "u-0002", "kind": "turn", "category": "turn", "term": "Namaste Ravindranath ji, aapka payment 5 March tak ho jayega.", "text": "Namaste Ravindranath ji, aapka payment 5 March tak ho jayega.", "count": 1, "source": "c-2001:3"}
+{"id": "u-0003", "kind": "turn", "category": "turn", "term": "Your EMI of ₹12,500 is due on 10 March.", "text": "Your EMI of ₹12,500 is due on 10 March.", "count": 1, "source": "c-2002:1"}
+{"id": "u-0004", "kind": "turn", "category": "turn", "term": "Namaste Ravindranath ji, kya aap UPI se pay karenge?", "text": "Namaste Ravindranath ji, kya aap UPI se pay karenge?", "count": 1, "source": "c-2002:3"}
+{"id": "u-0005", "kind": "turn", "category": "turn", "term": "Thank you for calling Lending Co.", "text": "Thank you for calling Lending Co.", "count": 1, "source": "c-2002:5"}

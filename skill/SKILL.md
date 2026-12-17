@@ -38,4 +38,12 @@ Follow `prompt/BOOTSTRAP.md` stage by stage, and stop at every APPROVE gate.
   filter on frontend noise cancellation.
 - `pg bvc run <export dir> --refs refs/refs.jsonl`.
 
+## Stage 4 commands
+- List the incumbent TTS with `role = "incumbent"` and each candidate with `arm = "tts"`.
+  Set `[agent] line` (for example `mulaw/8000`) so clips are judged as callers hear them.
+- `pg tts mine <export dir>`, then `pg tts calibrate --gold <gold.jsonl> --judge <model>`.
+  The judge is an audio model from a vendor not under test. Never judge audio yourself.
+- `pg tts run <export dir> --judge <model>`. If the judge is uncalibrated or below the
+  gate, the report withholds error counts; say so rather than quoting numbers.
+
 Seam recipes live in `recipes/pipecat` (timing now) and `recipes/livekit` (from M3 on).

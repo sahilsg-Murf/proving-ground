@@ -1,0 +1,15 @@
+{
+ "first_audio_ms": 200,
+ "stop_ms": 70,
+ "chars_per_s": 15,
+ "first_audio_by_text": {
+  "आपकी EMI ₹12,500 है।": 180,
+  "Your EMI of ₹12,500 is due on 10 March.": 240
+ },
+ "errors": {
+  "शुल्क ₹999.50 है।": {
+   "error": "Broken pipe",
+   "kind": "client_hangup"
+  }
+ }
+}

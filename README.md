@@ -24,6 +24,10 @@ Status: milestones M2 (setup checks and keys) and M3 (export, offline STT, noise
 | `pg stt run … --hints-ab --load-peak` | 2 | Adds S7 (entities with and without keyword hints) and S8 (parallel streams at the plan's peak) |
 | `pg report stt` | 2 | Re-renders `OfflineSTT.html` from `pg-out/stt.json` |
 | `pg bvc run <export> --refs refs.jsonl` | 3 | Noisiest calls through each filter (none, standalone filters in the plan, filters inside an STT), then each STT arm: N1 to N4; writes `BVC.html` |
+| `pg tts mine <export>` | 4 | Mines terms (names, acronyms, amounts, dates, code-mixed words), adds the fixed number and date set and agent turns; writes `pg-out/tts/items.jsonl` |
+| `pg tts calibrate --gold gold.jsonl --judge <model>` | 4 | The audio judge's precision and recall on a labelled gold set; counts are withheld below 80% / 60% |
+| `pg tts run <export> --judge <model>` | 4 | Every TTS arm speaks every item at the phone line's rate and encoding; the judge (`--judge-cmd` or `$PG_JUDGE_CMD`, never a tested vendor) listens 3 times per clip; tokens replay at their logged pace for first audio and stop after interrupt (T1 to T5); writes `OfflineTTS.html` |
+| `pg report tts` | 4 | Re-renders `OfflineTTS.html` from `pg-out/tts.json` |
 
 `pg setup check` exits 1 while any check fails, so CI can gate on it. `pg stt run` refuses
 to start while Stage 1 still fails for an STT arm (`--accept-open-setup` overrides), refuses

@@ -43,6 +43,7 @@ Milestone M2 in `docs/BUILD_PLAN.md`:
 - `uv run pg stt run tests/fixtures/stt/golden/export --refs tests/fixtures/stt/golden/refs/refs.jsonl --path tests/fixtures/stt/golden --replay tests/fixtures/stt/golden/replay --speed 0 --accept-open-setup` runs Stage 2 offline on the golden fixture
 - `uv run python tests/fixtures/stt/make_golden.py` rebuilds that fixture; `tests/fixtures/stt/golden_expected.yaml` holds the hand-worked numbers
 - `uv run pg bvc run tests/fixtures/bvc/golden/export --refs tests/fixtures/bvc/golden/refs/refs.jsonl --path tests/fixtures/bvc/golden --replay tests/fixtures/bvc/golden/replay --speed 0 --share 0.4 --accept-open-setup` runs Stage 3 offline
+- `G=tests/fixtures/tts/golden; uv run pg tts calibrate --gold $G/gold/gold.jsonl --judge google:gemini --judge-replay $G/gold/judge.jsonl --out pg-out/tts/calibration.json && uv run pg tts run $G/export --items $G/items.jsonl --path $G --judge google:gemini --judge-replay $G/judge.jsonl --replay $G/replay --speed 0 --accept-open-setup` runs Stage 4 offline (`tests/fixtures/tts/make_golden.py` rebuilds it; `golden_expected.yaml` holds the hand-worked numbers)
 - `uv run python tests/e2e/bootstrap_harness.py pipecat_seeded livekit_seeded` runs the bootstrap prompt headless (needs `claude`; costs credit)
 
 ## Definition of done for any change

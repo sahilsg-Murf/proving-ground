@@ -532,6 +532,179 @@ def bvc_run(export_dir, refs_path, repo, plan, share, compare_stt, setup_json,
 
 
 @main.group()
+def tts() -> None:
+    """Stage 4: offline TTS."""
+
+
+@tts.command("mine")
+@click.argument("export_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--scripts", default="devanagari,latin", show_default=True,
+              help="Fixed number and date sets to add (devanagari, latin).")
+@click.option("--terms", "limit", default=500, show_default=True)
+@click.option("--turn-calls", default=100, show_default=True)
+@click.option("--out", "out_path", default="pg-out/tts/items.jsonl", show_default=True,
+              type=click.Path(dir_okay=False))
+def tts_mine(export_dir, scripts, limit, turn_calls, out_path):
+    """Mine terms and agent turns from an export into items.jsonl."""
+    from .export.schema import load_turns  # noqa: PLC0415
+    from .tts.terms import fixed_items, mine_terms, turn_items, write_items  # noqa: PLC0415
+
+    turns = load_turns(Path(export_dir))
+    texts = [t.text for t in turns if t.speaker == "agent" and t.text.strip()]
+    items = (mine_terms(texts, limit) + fixed_items([s for s in scripts.split(",") if s])
+             + turn_items(turns, calls=turn_calls))
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    write_items(Path(out_path), items)
+    kinds = {k: sum(i.kind == k for i in items) for k in ("term", "fixed", "turn")}
+    say(f"{kinds['term']} terms, {kinds['fixed']} fixed sentences, {kinds['turn']} turns "
+        f"-> {out_path}")
+
+
+def _judge(model, judge_cmd, judge_replay):
+    from .tts.judge import CommandJudge, JudgeError, ReplayJudge  # noqa: PLC0415
+
+    if judge_replay:
+        return ReplayJudge(Path(judge_replay), model or "replay:judge")
+    if not model:
+        fail("--judge is required: an audio model from a vendor not under test, "
+             "for example google:gemini-2.5-pro")
+    try:
+        return CommandJudge(model, judge_cmd)
+    except JudgeError as exc:
+        fail(str(exc))
+
+
+@tts.command("calibrate")
+@click.option("--gold", required=True, type=click.Path(exists=True, dir_okay=False),
+              help="gold.jsonl: {clip, text, error} rows, clips relative to the file.")
+@click.option("--judge", "model")
+@click.option("--judge-cmd")
+@click.option("--judge-replay", type=click.Path(exists=True, dir_okay=False))
+@click.option("--out", "out_path", default="pg-out/tts/calibration.json", show_default=True,
+              type=click.Path(dir_okay=False))
+def tts_calibrate(gold, model, judge_cmd, judge_replay, out_path):
+    """Measure the judge's precision and recall on the gold set."""
+    from .tts.judge import GATE, calibrate  # noqa: PLC0415
+
+    judge = _judge(model, judge_cmd, judge_replay)
+    rows = [json.loads(x) for x in Path(gold).read_text(encoding="utf-8").splitlines()
+            if x.strip()]
+    cal = calibrate(judge, rows, Path(gold).parent)
+    meta = Path(gold).with_name("gold.meta.json")  # {"name": ..., "maintainer": ...}
+    if meta.exists():
+        m = json.loads(meta.read_text(encoding="utf-8"))
+        cal.update({"gold_name": m.get("name"), "gold_maintainer": m.get("maintainer")})
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text(json.dumps(cal, indent=2))
+    f = lambda v: "—" if v is None else f"{v:.0%}"  # noqa: E731
+    ok = (cal["precision"] or 0) >= GATE["precision"] and (cal["recall"] or 0) >= GATE["recall"]
+    say(f"{judge.model}: precision {f(cal['precision'])}, recall {f(cal['recall'])} on "
+        f"{cal['clips']} clips ({'passes' if ok else 'below'} the gate) -> {out_path}")
+
+
+@tts.command("run")
+@click.argument("export_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--items", "items_path", type=click.Path(exists=True, dir_okay=False),
+              help="items.jsonl from `pg tts mine` (default: mine now).")
+@click.option("--path", "repo", default=".", type=click.Path(exists=True, file_okay=False))
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+@click.option("--only", multiple=True)
+@click.option("--setup", "setup_json", type=click.Path(dir_okay=False))
+@click.option("--accept-open-setup", is_flag=True)
+@click.option("--judge", "model")
+@click.option("--judge-cmd")
+@click.option("--judge-replay", type=click.Path(exists=True, dir_okay=False))
+@click.option("--calibration", type=click.Path(dir_okay=False),
+              help="calibration.json from `pg tts calibrate` (default <out>/tts/).")
+@click.option("--repeats", default=3, show_default=True, help="Judge passes per clip.")
+@click.option("--line", default=None, help="Phone line as encoding/rate, e.g. mulaw/8000 "
+              "(default: [agent] line in the plan, else mulaw/8000).")
+@click.option("--latency-turns", default=100, show_default=True)
+@click.option("--load-streams", default=0, show_default=True)
+@click.option("--load-peak", is_flag=True)
+@click.option("--speed", default=1.0, show_default=True)
+@click.option("--concurrency", default=4, show_default=True)
+@click.option("--replay", "replay_dir", type=click.Path(exists=True, file_okay=False),
+              help="Replay scripts <vendor>.json instead of live services.")
+@click.option("--out", default="pg-out", type=click.Path(file_okay=False), show_default=True)
+def tts_run(export_dir, items_path, repo, plan, only, setup_json, accept_open_setup, model,
+            judge_cmd, judge_replay, calibration, repeats, line, latency_turns, load_streams,
+            load_peak, speed, concurrency, replay_dir, out):
+    """Render every item with every TTS arm, judge each clip, time each turn; OfflineTTS.html."""
+    from .export.schema import load_turns  # noqa: PLC0415
+    from .report.tts import render_tts  # noqa: PLC0415
+    from .stt.build import BuildError  # noqa: PLC0415
+    from .stt.run import StageError, plan_arms, setup_gate  # noqa: PLC0415
+    from .tts.run import make_tts_adapter, run_stage4  # noqa: PLC0415
+    from .tts.terms import fixed_items, load_items, mine_terms, turn_items  # noqa: PLC0415
+
+    p = _plan(repo, plan)
+    catalog = load_catalog()
+    try:
+        arms = plan_arms(p, catalog, kind="tts")
+    except StageError as exc:
+        fail(str(exc))
+    if only:
+        arms = [a for a in arms if a.vendor in only]
+    if not arms:
+        fail("the plan has no TTS arms. Add [[candidates]] with arm = \"tts\".")
+    out_dir = Path(out)
+    gate = setup_gate(arms, Path(setup_json) if setup_json else out_dir / "setup.json",
+                      accept_open_setup, kind="tts")
+    if gate:
+        fail("Stage 1 is not clean for these TTS arms:\n  " + "\n  ".join(gate)
+             + "\nFix them, or pass --accept-open-setup to run anyway.")
+    turns = load_turns(Path(export_dir))
+    if items_path:
+        items = load_items(Path(items_path))
+    else:
+        texts = [t.text for t in turns if t.speaker == "agent" and t.text.strip()]
+        items = mine_terms(texts) + fixed_items(["devanagari", "latin"]) + turn_items(turns)
+    agent_turns = sorted((t for t in turns if t.speaker == "agent" and t.text.strip()),
+                         key=lambda t: (t.call_id, t.turn_index))[:latency_turns]
+    line = line or p.agent.get("line") or "mulaw/8000"
+    try:
+        enc, rate = line.split("/")
+        line_t = (enc, int(rate))
+    except ValueError:
+        fail(f"--line must look like mulaw/8000, not {line}")
+    judge = _judge(model, judge_cmd, judge_replay)
+    cal_path = Path(calibration) if calibration else out_dir / "tts" / "calibration.json"
+    cal = json.loads(cal_path.read_text()) if cal_path.exists() else None
+    store = None if replay_dir else KeyStore()
+    adapters = []
+    for arm in arms:
+        script = Path(replay_dir) / f"{arm.vendor}.json" if replay_dir else None
+        try:
+            adapters.append(make_tts_adapter(arm, catalog, store, script))
+        except BuildError as exc:
+            fail(str(exc))
+    if load_peak:
+        load_streams = int(p.agent.get("peak_concurrent_calls") or 0)
+        if not load_streams:
+            fail("--load-peak needs [agent] peak_concurrent_calls in the plan")
+    try:
+        summary = run_stage4(items, agent_turns, adapters, judge, out_dir,
+                             roles={a.label: a.role for a in arms}, line=line_t, speed=speed,
+                             concurrency=concurrency, repeats=repeats, calibration=cal,
+                             load_streams=load_streams,
+                             context={"customer": p.agent.get("customer"),
+                                      "agent": p.agent.get("name")})
+    except StageError as exc:
+        fail(str(exc))
+    (out_dir / "OfflineTTS.html").write_text(render_tts(summary, _available(out_dir)))
+    if not summary["judge"]["counts_shown"]:
+        say(f"error counts withheld: {summary['judge']['withheld_because']}", err=True)
+    for v in summary["vendors"]:
+        e100 = v["errors_per_100_terms"]
+        t = v["first_audio_ms"]["p50"]
+        say(f"{v['label']}: errors per 100 terms {'—' if e100 is None else f'{e100:.1f}'} · "
+            f"first audio P50 {'—' if t is None else f'{t:.0f} ms'} · vendor errors "
+            f"{v['vendor_errors']} · client hang-ups {v['client_hangups']}")
+    say(f"\nreport: {out_dir / 'OfflineTTS.html'}")
+
+
+@main.group()
 def report() -> None:
     """Re-render reports from saved results."""
 
@@ -545,6 +718,17 @@ def report_stt(out):
     summary = json.loads((out_dir / "stt.json").read_text())
     (out_dir / "OfflineSTT.html").write_text(render_stt(summary, _available(out_dir)))
     say(f"report: {out_dir / 'OfflineSTT.html'}")
+
+
+@report.command("tts")
+@click.option("--out", default="pg-out", type=click.Path(exists=True, file_okay=False))
+def report_tts(out):
+    from .report.tts import render_tts  # noqa: PLC0415
+
+    out_dir = Path(out)
+    summary = json.loads((out_dir / "tts.json").read_text())
+    (out_dir / "OfflineTTS.html").write_text(render_tts(summary, _available(out_dir)))
+    say(f"report: {out_dir / 'OfflineTTS.html'}")
 
 if __name__ == "__main__":
     main()

@@ -1,0 +1,17 @@
+{
+ "first_audio_ms": [
+  250
+ ],
+ "stop_ms": 110,
+ "chars_per_s": 15,
+ "first_audio_by_text": {
+  "Namaste Ravindranath ji, aapka payment 5 March tak ho jayega.": 400,
+  "Namaste Ravindranath ji, kya aap UPI se pay karenge?": 330
+ },
+ "errors": {
+  "आखिरी तारीख 31/12/2025 है।": {
+   "error": "close 1011 internal error",
+   "code": 1011
+  }
+ }
+}

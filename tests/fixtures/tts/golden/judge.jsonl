@@ -1,0 +1,8 @@
+{"key": "murf|t-0002", "responses": [{"error": true, "type": "mispronunciation", "words": ["Ravindranath"], "note": "stress on the wrong syllable"}]}
+{"key": "cartesia|t-0001", "responses": [{"error": true, "type": "mispronunciation", "words": ["EMI"], "note": "read as the word 'emmy'"}]}
+{"key": "cartesia|t-0003", "responses": [{"error": true, "type": "number_reading", "words": ["₹12,500"], "note": "read as one two five zero zero"}]}
+{"key": "cartesia|f-0001", "responses": [{"error": true, "type": "number_reading", "words": ["₹1,25,000"], "note": "read as one twenty-five thousand"}]}
+{"key": "cartesia|f-0004", "responses": [{"error": true, "type": "number_reading", "words": ["₹1,00,00,000"], "note": "read as ten million"}]}
+{"key": "cartesia|u-0004", "responses": [{"error": true, "type": "skipped_or_added", "words": ["ji"], "note": "'ji' left out"}]}
+{"key": "elevenlabs|t-0007", "responses": [{"error": true, "type": "mispronunciation", "words": ["UPI"], "note": "read as 'oopy'"}, {"error": false, "type": null, "words": [], "note": ""}, {"error": true, "type": "mispronunciation", "words": ["UPI"], "note": "read as 'oopy'"}]}
+{"key": "elevenlabs|f-0007", "responses": [{"error": "yes"}, {"error": true, "type": "number_reading", "words": ["15 मार्च 2026"], "note": "year read as two zero two six"}, {"error": true, "type": "number_reading", "words": ["15 मार्च 2026"], "note": "year read digit by digit"}, {"error": true, "type": "number_reading", "words": ["15 मार्च 2026"], "note": "year read digit by digit"}]}

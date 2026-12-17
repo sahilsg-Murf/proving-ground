@@ -35,15 +35,15 @@ class Arm:
     service_id: str | None = None  # id in setup.json
 
 
-def plan_arms(plan: Plan, catalog: Catalog) -> list[Arm]:
+def plan_arms(plan: Plan, catalog: Catalog, kind: str = "stt") -> list[Arm]:
     arms = []
     for i, cand in enumerate(plan.candidates, start=1):
-        if cand.get("arm") != "stt":
+        if cand.get("arm") != kind:
             continue
         vendor = cand.get("vendor")
-        spec = catalog.spec("stt", vendor)
+        spec = catalog.spec(kind, vendor)
         if spec is None:
-            raise StageError(f"candidate {i}: no check data for stt/{vendor}")
+            raise StageError(f"candidate {i}: no check data for {kind}/{vendor}")
         args = {str(k): v for k, v in (cand.get("args") or {}).items()}
         binding = catalog.match(cand["service"]) if cand.get("service") else None
         nested = dict(binding.nested) if binding else {}
@@ -54,11 +54,12 @@ def plan_arms(plan: Plan, catalog: Catalog) -> list[Arm]:
         if role == "incumbent" and "incumbent" not in label:
             label += " (incumbent)"
         arms.append(Arm(label, vendor, spec.provider, role, cand.get("service"), args, nested,
-                        f"stt:{vendor}:plan:{i}"))
+                        f"{kind}:{vendor}:plan:{i}"))
     return arms
 
 
-def setup_gate(arms: list[Arm], setup_json: Path | None, accept_open: bool) -> list[str]:
+def setup_gate(arms: list[Arm], setup_json: Path | None, accept_open: bool,
+               kind: str = "stt") -> list[str]:
     """Open setup failures for these arms. The stage refuses to run on them by default."""
     if setup_json is None or not Path(setup_json).exists():
         return [] if accept_open else ["no setup.json: run `pg setup check --out pg-out` first, "
@@ -67,7 +68,7 @@ def setup_gate(arms: list[Arm], setup_json: Path | None, accept_open: bool) -> l
     problems = []
     ids = {a.service_id for a in arms}
     for r in data.get("results", []):
-        if r["service"] in ids and r["status"] == "fail" and r["check"].startswith("stt."):
+        if r["service"] in ids and r["status"] == "fail" and r["check"].startswith(f"{kind}."):
             problems.append(f"{r['service']}: {r['check']} fails ({r.get('note', '')})")
     return [] if accept_open else problems
 
