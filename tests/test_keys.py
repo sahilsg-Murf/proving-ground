@@ -210,3 +210,13 @@ def test_cli_add_reference(cli_env):
     r = cli_env.invoke(cli.main, ["keys", "add", "elevenlabs", "--ref",
                                   "aws-sm://prod/elevenlabs#api_key"])
     assert r.exit_code == 0 and "AWS Secrets Manager" in r.output
+
+
+def test_no_keychain_points_to_references(store, memory_keyring):
+    class NoKeyringError(Exception):
+        pass
+
+    memory_keyring.fail_with = NoKeyringError("No recommended backend was available.")
+    with pytest.raises(KeyStoreError) as exc:
+        store.add_value("murf", Secret(CANARY))
+    assert "--ref aws-sm://" in str(exc.value) and CANARY not in str(exc.value)

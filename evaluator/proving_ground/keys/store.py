@@ -126,6 +126,12 @@ class KeyStore:
         try:
             self.keyring.store(provider, value)
         except BackendError as exc:
+            if "NoKeyringError" in str(exc):
+                raise KeyStoreError(
+                    "no OS keychain on this machine (common on servers and CI). Keep the key "
+                    "in a secrets manager and register a reference instead, for example "
+                    f"`pg keys add {provider} --ref aws-sm://<secret-name>`."
+                ) from None
             raise KeyStoreError(str(exc)) from None
         data = self._load()
         data["providers"][provider] = {
