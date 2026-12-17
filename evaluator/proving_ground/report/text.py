@@ -14,7 +14,7 @@ def stack_map(result: dict) -> str:
     git = result.get("git") or {}
     out = ["## Stack map", ""]
     if git.get("is_repo") and git.get("commit"):
-        out.append(f"- Branch audited: {git.get('head')} @ {git.get('commit')}"
+        out.append(f"- Checked out: {git.get('head')} @ {git.get('commit')}"
                    + (f" (deployed: {git['deployed_branch']})" if git.get("deployed_branch")
                       else " (deployed branch not confirmed)"))
         if git.get("audited_from"):
