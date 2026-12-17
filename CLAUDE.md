@@ -1,0 +1,42 @@
+# Proving Ground
+
+Proving Ground is an open-source playbook and Python CLI (`pg`). It lets a coding agent test, compare and safely switch the STT and TTS vendors in a customer's voice agent. It works in stages:
+
+1. setup checks
+2. offline STT
+3. noise and BVC
+4. offline TTS
+5. simulation
+6. shadow
+7. canary
+8. decision
+
+Murf is one candidate among several, with no special treatment in the tests.
+
+## Sources of truth, in order
+1. `docs/BUILD_PLAN.md`: scope, milestones, exit tests. Wins on any conflict.
+2. `docs/report-mocks/`: what each report shows. Open `index.html` in a browser.
+3. `docs/PRFAQ_Proving_Ground_v5.md`: product intent, reasoning, test battery (Appendix C), corner cases (Appendix M) and milestones (Appendix T). Consistent with the two above.
+
+## Hard rules
+- Never read, print, log or commit a key value. Keys enter through `pg keys add` into the OS keychain or a secrets manager. Code and agents see only `set` / `missing` / `scope test passed`.
+- Never transcribe audio with Claude. Reference transcripts come from the machine pipeline: teacher models, then an audio judge, then keep, fix, mask or drop, plus synthetic clips with known text. Claude may write synthetic sentences.
+- A model that is a candidate in a run is never a teacher or judge in that run.
+- Every candidate gets the same checks, data and tests. Vendor-specific facts live only in `limits/` and `skill/checks/`.
+- Candidates are tested over streaming endpoints only. A REST or batch setup fails the setup check.
+- Reports show no prices, costs or commercial terms.
+- In customer repos, the agent opens draft pull requests only. It never merges, deploys, changes the LLM prompt, tools or call flow, or deletes the incumbent vendor.
+- Simulated calls never reach a live system: every tool with side effects is mocked, and a test fails if one escapes.
+- Client hang-ups (499, broken pipe) are counted apart from vendor errors.
+
+## Start here
+Milestone M2 in `docs/BUILD_PLAN.md`:
+1. Scaffold the repo layout in BUILD_PLAN section 2: Python 3.11+, `uv`, `pytest`, `ruff`.
+2. Build `pg keys` (`add`, `check`, `remove`) with a `keyring` backend and an AWS Secrets Manager reference backend. Add tests proving values never reach stdout, logs or exceptions.
+3. Build two fixture repos, one Pipecat and one LiveKit agent in Python, with every setup misconfiguration seeded. Write the setup-check analyser until it finds all of them.
+4. Run `prompt/BOOTSTRAP.draft.md` against the fixture repos in headless Claude Code and record what it gets wrong.
+
+## Definition of done for any change
+- Unit tests pass (`uv run pytest`); `uv run ruff check` is clean.
+- Any new report field appears in the matching mock, or the mock is updated in the same change.
+- A new check carries a fixture that fails without it.

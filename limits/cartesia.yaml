@@ -1,0 +1,13 @@
+vendor: cartesia
+source: https://docs.cartesia.ai/
+pinned_on: null
+confirm: true
+hosts:
+  tts:
+    - {host: api.cartesia.ai, geo: us}
+default_host:
+  tts: api.cartesia.ai
+concurrency:
+  plan_default: null
+close_codes:
+  429: concurrency limit reached

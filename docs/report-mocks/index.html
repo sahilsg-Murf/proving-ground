@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proving Ground overview</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#1F4FD1}a:hover{color:#163A9C}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E3E5EA;border-radius:10px;background:#FFFFFF;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #ECEEF2;text-align:left;vertical-align:top}
+.t thead th{background:#F7F8FA;color:#4B5563;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.t tfoot td,.t tfoot th{border-top:1px solid #E3E5EA;border-bottom:none;background:#F7F8FA;font-weight:600}
+.num{font-family:'JetBrains Mono',monospace;font-size:12.5px;white-space:nowrap}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:#E6EDFD;color:#1A3C9E}.warn{background:#FDEFD9;color:#8A3A05}.bad{background:#FBE4EA;color:#9F1239}.neu{background:#EEF0F3;color:#374151}
+.nav a{color:#374151;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:13px}.nav a:hover{background:#E9ECF1;color:#111827}
+.play{border:1px solid #D5D9E0;background:#FFFFFF;border-radius:6px;padding:3px 8px;font-size:12px;color:#1F2937;cursor:pointer;min-height:28px}
+</style>
+
+</head>
+<body>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F4F5F7; min-height: 100%; padding-bottom: 48px">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E5EA">
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#111827"/><path d="M8 18l4-5 3 3 5-7" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="font-weight: 700; font-size: 15px; color: #111827">Proving Ground</div>
+<span class="chip neu">Sample data</span>
+</div>
+<div style="font-size: 12.5px; color: #4B5563">Lending Co. · collections-hi-en · prod branch <span class="num">production/agents @ 5188dcd</span> · Report v4</div>
+</div>
+<nav class="nav" aria-label="Reports" style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px"><a href="index.html" aria-current="page" style="background: #111827; color: #FFFFFF">Overview</a><a href="SetupCheck.html">1 · Setup</a><a href="OfflineSTT.html">2 · Offline STT</a><a href="BVC.html">3 · Noise and BVC</a><a href="OfflineTTS.html">4 · Offline TTS</a><a href="Simulation.html">5 · Simulation</a><a href="Shadow.html">6 · Shadow</a><a href="Canary.html">7 · Canary</a><a href="Latency.html">Latency and errors</a><a href="Scorecard.html">Call scorecard</a><a href="StackReview.html">Stack review</a><a href="Decision.html">Decision</a></nav>
+</div>
+</header>
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px 24px 8px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.2; color: #111827; font-weight: 700">Choosing STT, TTS and noise filtering for collections-hi-en</h1>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #4B5563; max-width: 860px">Every candidate goes through the same stages, in order, with the same data. No vendor is favoured: each is ranked on the team's own calls, and only the leaders move on to stages that touch live traffic.</p>
+</div><main style="max-width: 1200px; margin: 0 auto; padding: 16px 24px 0; display: flex; flex-direction: column; gap: 20px"><aside style="background: #EEF3FE; border: 1px solid #BBCBF3; border-radius: 12px; padding: 14px 16px"><div style="font-weight: 600; font-size: 14px; color: #1A3C9E">Conclusion</div><p style="margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: #1F2937">Murf Falcon leads TTS and Murf Finch with BVC leads STT on this traffic. Both passed simulation and shadow; the TTS canary is at 25% with all gates passing. Sarvam is a close second on STT and the fallback if Finch's canary fails.</p></aside><section aria-label="Stages" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px"><a href="SetupCheck.html" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px; text-decoration: none; color: #111827; min-height: 128px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #4B5563; font-weight: 600">Stage 1</span><span class="chip warn">1 decision open</span></div>
+<div style="font-size: 16px; font-weight: 600">Setup</div>
+<div style="font-size: 13px; line-height: 1.45; color: #4B5563">Keys entered safely; 10 TTS and 8 STT checks on every candidate, streaming endpoints confirmed</div></a><a href="OfflineSTT.html" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px; text-decoration: none; color: #111827; min-height: 128px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #4B5563; font-weight: 600">Stage 2</span><span class="chip ok">Ranked</span></div>
+<div style="font-size: 16px; font-weight: 600">Offline STT</div>
+<div style="font-size: 13px; line-height: 1.45; color: #4B5563">3 vendors on 3,412 caller utterances with machine-built references</div></a><a href="BVC.html" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px; text-decoration: none; color: #111827; min-height: 128px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #4B5563; font-weight: 600">Stage 3</span><span class="chip ok">Ranked</span></div>
+<div style="font-size: 16px; font-weight: 600">Noise and BVC</div>
+<div style="font-size: 13px; line-height: 1.45; color: #4B5563">3 noise filters on the noisiest 20% of calls</div></a><a href="OfflineTTS.html" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px; text-decoration: none; color: #111827; min-height: 128px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #4B5563; font-weight: 600">Stage 4</span><span class="chip ok">Ranked</span></div>
+<div style="font-size: 16px; font-weight: 600">Offline TTS</div>
+<div style="font-size: 13px; line-height: 1.45; color: #4B5563">4 vendors on 500 script terms and 100 calls of agent text</div></a><a href="Simulation.html" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px; text-decoration: none; color: #111827; min-height: 128px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #4B5563; font-weight: 600">Stage 5</span><span class="chip ok">No broken flows</span></div>
+<div style="font-size: 16px; font-weight: 600">Simulation</div>
+<div style="font-size: 13px; line-height: 1.45; color: #4B5563">Top TTS and STT picks against the incumbents, 180 synthetic calls each</div></a><a href="Shadow.html" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px; text-decoration: none; color: #111827; min-height: 128px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #4B5563; font-weight: 600">Stage 6</span><span class="chip ok">Gates passed</span></div>
+<div style="font-size: 16px; font-weight: 600">Shadow</div>
+<div style="font-size: 13px; line-height: 1.45; color: #4B5563">15% of live turns on the chosen stack, output discarded</div></a><a href="Canary.html" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px; text-decoration: none; color: #111827; min-height: 128px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #4B5563; font-weight: 600">Stage 7</span><span class="chip neu">In progress</span></div>
+<div style="font-size: 16px; font-weight: 600">Canary</div>
+<div style="font-size: 13px; line-height: 1.45; color: #4B5563">25% of calls on one agent version</div></a><a href="Decision.html" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px; text-decoration: none; color: #111827; min-height: 128px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #4B5563; font-weight: 600">Stage 8</span><span class="chip neu">Draft</span></div>
+<div style="font-size: 16px; font-weight: 600">Decision</div>
+<div style="font-size: 13px; line-height: 1.45; color: #4B5563">Summary for engineering, operations and legal</div></a></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Candidates and how they ranked</h2><p style="margin: 6px 0 0; font-size: 13px; color: #4B5563; line-height: 1.5">Stages 2 to 4 compare every candidate. Stages 5 to 7 compare only the leader in each arm against the incumbent.</p><div style="margin-top: 14px; overflow-x: auto"><table class="t"><thead><tr><th scope="col" style="width: 14%">Arm</th><th scope="col" style="width: 22%">Incumbent</th><th scope="col" style="width: 40%">Ranked after offline tests</th><th scope="col" style="width: 24%">Carried into simulation</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 600; color: #111827">TTS</th><td>ElevenLabs Flash v2.5</td><td>1 Murf Falcon 2.1 · 2 Sarvam Bulbul v3 · 3 Cartesia Sonic</td><td>Murf Falcon 2.1</td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">STT</th><td>Deepgram Nova-3</td><td>1 Murf Finch-Indic · 2 Sarvam Saaras v3</td><td>Murf Finch-Indic</td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Noise filter</th><td>None</td><td>1 Murf BVC · 2 Krisp BVC Telephony</td><td>Murf BVC (on Finch)</td></tr></tbody></table></div></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Always-on views</h2><p style="margin: 6px 0 0; font-size: 13px; color: #4B5563; line-height: 1.5">These stay in the repo whichever vendor wins.</p><div style="margin-top: 14px; overflow-x: auto"><div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="Latency.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #D5D9E0; border-radius: 10px; text-decoration: none; color: #111827; font-weight: 600; font-size: 14px; background: #FFFFFF">Latency and errors</a><a href="Scorecard.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #D5D9E0; border-radius: 10px; text-decoration: none; color: #111827; font-weight: 600; font-size: 14px; background: #FFFFFF">Call scorecard</a><a href="StackReview.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #D5D9E0; border-radius: 10px; text-decoration: none; color: #111827; font-weight: 600; font-size: 14px; background: #FFFFFF">Stack review</a></div></div></section></main>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Every fault seeded in tests/fixtures/repos/pipecat_seeded, written from the seeds,
+# not from the analyser's output. The analyser must find all of them and nothing else.
+findings:
+  - {code: lookalike_folder, file: poc/cartesia_bot.py}
+  - {code: lookalike_folder, file: examples/simple_bot.py}
+  - {code: hardcoded_secret, file: poc/cartesia_bot.py}
+  - {code: runtime_loaded, file: prompts.py}
+  - {code: mock_by_comment, file: tools/__init__.py}
+  - {code: metric_label_mismatch, file: metrics_labels.py}
+  - {code: two_plugins}
+checks:
+  # Incumbents in code
+  - {arm: stt, vendor: deepgram, source: code, check: stt.streaming, status: fail}       # interim_results=False
+  - {arm: stt, vendor: deepgram, source: code, check: stt.encoding, status: fail}        # 16 kHz on an 8 kHz line
+  - {arm: stt, vendor: deepgram, source: code, check: stt.language_hints, status: fail}  # "en" for hi/en callers
+  - {arm: stt, vendor: deepgram, source: code, check: stt.keywords, status: fail}        # no keyterms
+  - {arm: tts, vendor: elevenlabs, source: code, check: tts.format, status: fail}        # 24 kHz on an 8 kHz line
+  # Candidates the agent proposed in proving-ground.toml
+  - {arm: tts, vendor: murf, source: plan, check: tts.model_voice, status: fail}         # model missing: silent fallback
+  - {arm: tts, vendor: murf, source: plan, check: tts.locale, status: fail}              # en-IN for Hindi text
+  - {arm: tts, vendor: murf, source: plan, check: tts.script, status: decide}            # romanized Hindi, Devanagari voice
+  - {arm: tts, vendor: murf, source: plan, check: tts.format, status: fail}              # 24 kHz
+  - {arm: tts, vendor: murf, source: plan, check: tts.tokenizer, status: fail}           # framework aggregation left on
+  - {arm: tts, vendor: murf, source: plan, check: tts.region, status: fail}              # US host, agents in ap-south-1
+  - {arm: tts, vendor: sarvam, source: plan, check: tts.streaming, status: fail}         # HTTP service
+  - {arm: tts, vendor: sarvam, source: plan, check: tts.concurrency, status: fail}       # 60 < 142
+  - {arm: stt, vendor: sarvam, source: plan, check: stt.streaming, status: fail}         # batch service
+  - {arm: stt, vendor: sarvam, source: plan, check: stt.endpointing, status: fail}       # default endpointing
+  - {arm: stt, vendor: sarvam, source: plan, check: stt.concurrency, status: fail}       # 60 < 142
+  - {arm: stt, vendor: murf, source: plan, check: stt.model_language, status: fail}      # Indic model, global host
+  - {arm: stt, vendor: murf, source: plan, check: stt.endpointing, status: fail}         # default endpointing

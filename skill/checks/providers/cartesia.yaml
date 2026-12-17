@@ -1,0 +1,10 @@
+provider: cartesia
+display: Cartesia
+used_for: TTS
+env: CARTESIA_API_KEY
+scope_test:
+  method: GET
+  url: https://api.cartesia.ai/voices
+  header: X-API-Key
+  headers: {Cartesia-Version: "2024-06-10"}
+  ok_status: [200]

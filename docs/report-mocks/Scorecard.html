@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call scorecard</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#1F4FD1}a:hover{color:#163A9C}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E3E5EA;border-radius:10px;background:#FFFFFF;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #ECEEF2;text-align:left;vertical-align:top}
+.t thead th{background:#F7F8FA;color:#4B5563;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.t tfoot td,.t tfoot th{border-top:1px solid #E3E5EA;border-bottom:none;background:#F7F8FA;font-weight:600}
+.num{font-family:'JetBrains Mono',monospace;font-size:12.5px;white-space:nowrap}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:#E6EDFD;color:#1A3C9E}.warn{background:#FDEFD9;color:#8A3A05}.bad{background:#FBE4EA;color:#9F1239}.neu{background:#EEF0F3;color:#374151}
+.nav a{color:#374151;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:13px}.nav a:hover{background:#E9ECF1;color:#111827}
+.play{border:1px solid #D5D9E0;background:#FFFFFF;border-radius:6px;padding:3px 8px;font-size:12px;color:#1F2937;cursor:pointer;min-height:28px}
+</style>
+
+</head>
+<body>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F4F5F7; min-height: 100%; padding-bottom: 48px">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E5EA">
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#111827"/><path d="M8 18l4-5 3 3 5-7" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="font-weight: 700; font-size: 15px; color: #111827">Proving Ground</div>
+<span class="chip neu">Sample data</span>
+</div>
+<div style="font-size: 12.5px; color: #4B5563">Lending Co. · collections-hi-en · prod branch <span class="num">production/agents @ 5188dcd</span> · Report v4</div>
+</div>
+<nav class="nav" aria-label="Reports" style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px"><a href="index.html">Overview</a><a href="SetupCheck.html">1 · Setup</a><a href="OfflineSTT.html">2 · Offline STT</a><a href="BVC.html">3 · Noise and BVC</a><a href="OfflineTTS.html">4 · Offline TTS</a><a href="Simulation.html">5 · Simulation</a><a href="Shadow.html">6 · Shadow</a><a href="Canary.html">7 · Canary</a><a href="Latency.html">Latency and errors</a><a href="Scorecard.html" aria-current="page" style="background: #111827; color: #FFFFFF">Call scorecard</a><a href="StackReview.html">Stack review</a><a href="Decision.html">Decision</a></nav>
+</div>
+</header>
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px 24px 8px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.2; color: #111827; font-weight: 700">Call scorecard: one line per call, written when it ends</h1>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #4B5563; max-width: 860px">The record every live view is built from. Open any call from the canary or shadow tables.</p>
+</div><main style="max-width: 1200px; margin: 0 auto; padding: 16px 24px 0; display: flex; flex-direction: column; gap: 20px"><aside style="background: #EEF3FE; border: 1px solid #BBCBF3; border-radius: 12px; padding: 14px 16px"><div style="font-weight: 600; font-size: 14px; color: #1A3C9E">Conclusion</div><p style="margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: #1F2937">A normal call: every turn under 1.2 s voice to voice, one barge-in handled in 84 ms, no vendor errors, and the caller promised to pay.</p></aside><section aria-label="Key results" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px"><div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px"><div style="font-size: 12px; color: #4B5563; font-weight: 500">Call</div><div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #111827">c-77381</div><div style="font-size: 12.5px; color: #4B5563; margin-top: 4px">Canary 25% · Falcon</div></div><div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px"><div style="font-size: 12px; color: #4B5563; font-weight: 500">Duration</div><div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #111827">58.4 s</div><div style="font-size: 12.5px; color: #4B5563; margin-top: 4px">5 turns</div></div><div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px"><div style="font-size: 12px; color: #4B5563; font-weight: 500">Voice-to-voice P50</div><div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #111827">1,082 ms</div><div style="font-size: 12.5px; color: #4B5563; margin-top: 4px">Caller stop → agent audio</div></div><div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px"><div style="font-size: 12px; color: #4B5563; font-weight: 500">Outcome</div><div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #111827">Promise to pay</div><div style="font-size: 12.5px; color: #4B5563; margin-top: 4px">Team's own field</div></div></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Turns</h2><div style="margin-top: 14px; overflow-x: auto"><table class="t"><thead><tr><th scope="col" style="width: 6%">Turn</th><th scope="col" style="width: 13%">Started (IST)</th><th scope="col" style="width: 17%">Caller said</th><th scope="col" style="width: 10%">Endpoint ms</th><th scope="col" style="width: 10%">STT final ms</th><th scope="col" style="width: 11%">LLM first token ms</th><th scope="col" style="width: 11%">TTS first audio ms</th><th scope="col" style="width: 11%">Voice-to-voice ms</th><th scope="col" style="width: 11%">Events</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 600; color: #111827">1</th><td><span class="num">10:42:03.118</span></td><td>Agent greeting</td><td>—</td><td>—</td><td>—</td><td><span class="num">118</span></td><td>—</td><td></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">2</th><td><span class="num">10:42:09.904</span></td><td>haan boliye</td><td><span class="num">250</span></td><td><span class="num">212</span></td><td><span class="num">386</span></td><td><span class="num">124</span></td><td><span class="num">1,062</span></td><td></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">3</th><td><span class="num">10:42:21.550</span></td><td>EMI kitna hai?</td><td><span class="num">270</span></td><td><span class="num">238</span></td><td><span class="num">411</span></td><td><span class="num">131</span></td><td><span class="num">1,140</span></td><td></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">4</th><td><span class="num">10:42:33.017</span></td><td>kal tak de dunga</td><td><span class="num">240</span></td><td><span class="num">251</span></td><td><span class="num">402</span></td><td><span class="num">119</span></td><td><span class="num">1,102</span></td><td><span class="chip neu">Barge-in, stop 84 ms</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">5</th><td><span class="num">10:42:46.402</span></td><td>theek hai, thank you</td><td><span class="num">230</span></td><td><span class="num">199</span></td><td><span class="num">398</span></td><td><span class="num">127</span></td><td><span class="num">1,044</span></td><td><span class="chip ok">Promise to pay</span></td></tr></tbody></table></div></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Record as written (scorecards.jsonl)</h2><div style="margin-top: 14px; overflow-x: auto"><pre style="margin: 0; background: #0F172A; color: #E2E8F0; border-radius: 10px; padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-all">{"call_id":"c-77381","stage":"canary-25","tts":{"vendor":"murf","voice":"Shaan","model":"falcon-2.1"},"stt":{"vendor":"deepgram","model":"nova-3"},"start":"2027-01-16T10:42:02.880+05:30","duration_s":58.4,"turns":5,"v2v_p50_ms":1082,"vendor_errors":{"stt":0,"llm":0,"tts":0},"client_hangup":false,"fallbacks":0,"interruptions":1,"outcome":"promise_to_pay"}</pre></div></section></main>
+</div>
+
+</body>
+</html>

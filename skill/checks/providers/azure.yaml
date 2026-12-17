@@ -1,0 +1,7 @@
+provider: azure
+display: Azure
+used_for: Reference transcripts (not a candidate)
+env: AZURE_SPEECH_KEY
+# Needs the resource region in the URL; set it with `pg keys add azure --region <r>` (M3).
+scope_test: null
+confirm: true

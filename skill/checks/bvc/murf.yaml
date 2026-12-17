@@ -1,0 +1,9 @@
+vendor: murf
+display: Murf BVC
+arm: bvc
+provider: murf
+limits: murf
+# Murf BVC is a Finch flag (bvc=true), not a separate filter. It adds about 110 ms
+# and cannot be combined with diarization.
+stt_flag: bvc
+bindings: []

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 5 simulation</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#1F4FD1}a:hover{color:#163A9C}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E3E5EA;border-radius:10px;background:#FFFFFF;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #ECEEF2;text-align:left;vertical-align:top}
+.t thead th{background:#F7F8FA;color:#4B5563;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.t tfoot td,.t tfoot th{border-top:1px solid #E3E5EA;border-bottom:none;background:#F7F8FA;font-weight:600}
+.num{font-family:'JetBrains Mono',monospace;font-size:12.5px;white-space:nowrap}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:#E6EDFD;color:#1A3C9E}.warn{background:#FDEFD9;color:#8A3A05}.bad{background:#FBE4EA;color:#9F1239}.neu{background:#EEF0F3;color:#374151}
+.nav a{color:#374151;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:13px}.nav a:hover{background:#E9ECF1;color:#111827}
+.play{border:1px solid #D5D9E0;background:#FFFFFF;border-radius:6px;padding:3px 8px;font-size:12px;color:#1F2937;cursor:pointer;min-height:28px}
+</style>
+
+</head>
+<body>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F4F5F7; min-height: 100%; padding-bottom: 48px">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E5EA">
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#111827"/><path d="M8 18l4-5 3 3 5-7" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="font-weight: 700; font-size: 15px; color: #111827">Proving Ground</div>
+<span class="chip neu">Sample data</span>
+</div>
+<div style="font-size: 12.5px; color: #4B5563">Lending Co. · collections-hi-en · prod branch <span class="num">production/agents @ 5188dcd</span> · Report v4</div>
+</div>
+<nav class="nav" aria-label="Reports" style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px"><a href="index.html">Overview</a><a href="SetupCheck.html">1 · Setup</a><a href="OfflineSTT.html">2 · Offline STT</a><a href="BVC.html">3 · Noise and BVC</a><a href="OfflineTTS.html">4 · Offline TTS</a><a href="Simulation.html" aria-current="page" style="background: #111827; color: #FFFFFF">5 · Simulation</a><a href="Shadow.html">6 · Shadow</a><a href="Canary.html">7 · Canary</a><a href="Latency.html">Latency and errors</a><a href="Scorecard.html">Call scorecard</a><a href="StackReview.html">Stack review</a><a href="Decision.html">Decision</a></nav>
+</div>
+</header>
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px 24px 8px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.2; color: #111827; font-weight: 700">Stage 5 · Simulation: the whole agent on the chosen stack</h1>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #4B5563; max-width: 860px">Two copies of the agent: incumbents (ElevenLabs + Deepgram) and leaders (Falcon + Finch with BVC). 60 scenarios from the team's call mix, 3 runs each, 180 synthetic calls per copy, tools mocked.</p>
+</div><main style="max-width: 1200px; margin: 0 auto; padding: 16px 24px 0; display: flex; flex-direction: column; gap: 20px"><aside style="background: #EEF3FE; border: 1px solid #BBCBF3; border-radius: 12px; padding: 14px 16px"><div style="font-weight: 600; font-size: 14px; color: #1A3C9E">Conclusion</div><p style="margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: #1F2937">No broken flows and no gap larger than this run can detect (about 8 points of task completion). The leaders' stack is faster at P90 and needs fewer repair turns. Safe to move to shadow; this run does not prove the stacks equal within 2 points.</p></aside><section aria-label="Key results" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px"><div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px"><div style="font-size: 12px; color: #4B5563; font-weight: 500">Broken flows</div><div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #111827">0</div><div style="font-size: 12.5px; color: #4B5563; margin-top: 4px">Across 360 calls</div></div><div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px"><div style="font-size: 12px; color: #4B5563; font-weight: 500">Smallest detectable gap</div><div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #111827">~8 pts</div><div style="font-size: 12.5px; color: #4B5563; margin-top: 4px">Task completion, 180 calls</div></div><div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px"><div style="font-size: 12px; color: #4B5563; font-weight: 500">Tools mocked</div><div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #111827">7 of 7</div><div style="font-size: 12.5px; color: #4B5563; margin-top: 4px">No call reached a live system</div></div><div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 16px"><div style="font-size: 12px; color: #4B5563; font-weight: 500">Caller audio</div><div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #111827">30% recorded</div><div style="font-size: 12.5px; color: #4B5563; margin-top: 4px">Rest synthetic; 8 kHz line filter</div></div></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Incumbent stack against leaders' stack</h2><p style="margin: 6px 0 0; font-size: 13px; color: #4B5563; line-height: 1.5">Simulator voice from a vendor outside the test. Runner: Pipecat Evals in audio mode.</p><div style="margin-top: 14px; overflow-x: auto"><table class="t"><thead><tr><th scope="col" style="width: 26%">Measure</th><th scope="col" style="width: 14%">Incumbents</th><th scope="col" style="width: 14%">Leaders</th><th scope="col" style="width: 13%">Difference</th><th scope="col" style="width: 15%">Detectable at 180 calls</th><th scope="col" style="width: 18%">Result</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 600; color: #111827">Task completion</th><td><span class="num">87.8%</span></td><td><span class="num">88.9%</span></td><td><span class="num">+1.1 pts</span></td><td><span class="num">±7.9 pts</span></td><td><span class="chip ok">No gap detected</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Voice-to-voice latency, P90</th><td><span class="num">1,620 ms</span></td><td><span class="num">1,450 ms</span></td><td><span class="num">−170 ms</span></td><td><span class="num">±70 ms</span></td><td><span class="chip ok">Faster</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Recovery after barge-in, P90</th><td><span class="num">610 ms</span></td><td><span class="num">520 ms</span></td><td><span class="num">−90 ms</span></td><td><span class="num">±50 ms</span></td><td><span class="chip ok">Faster</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Repair turns per call</th><td><span class="num">0.42</span></td><td><span class="num">0.33</span></td><td><span class="num">−0.09</span></td><td><span class="num">±0.10</span></td><td><span class="chip ok">No gap detected</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">TTS errors flagged by the judge</th><td><span class="num">11</span></td><td><span class="num">6</span></td><td><span class="num">−5</span></td><td>—</td><td><span class="chip neu">Info</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Hard callers, completion</th><td><span class="num">79.4%</span></td><td><span class="num">81.0%</span></td><td><span class="num">+1.6 pts</span></td><td><span class="num">±12 pts</span></td><td><span class="chip neu">Too few calls</span></td></tr></tbody></table></div></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">What a bigger run could detect</h2><div style="margin-top: 14px; overflow-x: auto"><table class="t"><thead><tr><th scope="col" style="width: 30%">Calls per copy</th><th scope="col" style="width: 20%">Smallest gap</th><th scope="col" style="width: 50%">Use</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 600; color: #111827">180 (this run)</th><td><span class="num">~8 pts</span></td><td>Broken flows and large regressions</td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">500</th><td><span class="num">~5 pts</span></td><td>Moderate budget</td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">1,000</th><td><span class="num">~3 pts</span></td><td>Regulated buyers before a canary</td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">2,800</th><td><span class="num">~2 pts</span></td><td>An equivalence claim</td></tr></tbody></table></div></section></main>
+</div>
+
+</body>
+</html>

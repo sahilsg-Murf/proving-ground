@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+pg-out/
+.env
+.env.*
+!tests/fixtures/repos/**/.env

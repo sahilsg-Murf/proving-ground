@@ -1,0 +1,9 @@
+provider: elevenlabs
+display: ElevenLabs
+used_for: TTS
+env: ELEVENLABS_API_KEY
+scope_test:
+  method: GET
+  url: https://api.elevenlabs.io/v1/models
+  header: xi-api-key
+  ok_status: [200]

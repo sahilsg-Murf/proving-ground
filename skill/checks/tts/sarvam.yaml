@@ -1,0 +1,59 @@
+vendor: sarvam
+display: Sarvam
+arm: tts
+provider: sarvam
+limits: sarvam
+models: [bulbul:v2, bulbul:v3]
+model_required: false
+voice:
+  required: true
+  pattern: "^[a-z]+$"
+languages: [hi, en, bn, ta, te, kn, ml, mr, gu, pa, od]
+voice_script: {}
+output:
+  default: {encoding: pcm, sample_rate: 22050}
+  sample_rates: [8000, 16000, 22050, 24000]
+  encodings: [pcm, mulaw, alaw, mp3, wav]
+  confirm: true
+splits_sentences: false
+endpoints:
+  websocket:
+    - "wss://api.sarvam.ai/text-to-speech/ws"
+  rest:
+    - "https://api.sarvam.ai/text-to-speech"
+bindings:
+  - framework: pipecat
+    module: pipecat.services.sarvam
+    name: SarvamTTSService
+    transport: websocket
+    confirm: true
+    fields:
+      model: [model]
+      voice: [voice_id]
+      language: [params.language, language]
+      sample_rate: [sample_rate]
+      encoding: [params.output_audio_codec, output_audio_codec]
+      tokenizer: [aggregate_sentences]
+    defaults: {model: bulbul:v2}
+  - framework: pipecat
+    module: pipecat.services.sarvam
+    name: SarvamHttpTTSService
+    transport: rest
+    confirm: true
+    fields:
+      model: [model]
+      voice: [voice_id]
+      language: [params.language, language]
+      sample_rate: [sample_rate]
+    defaults: {model: bulbul:v2}
+  - framework: livekit
+    module: livekit.plugins.sarvam
+    name: TTS
+    transport: rest
+    confirm: true
+    fields:
+      model: [model]
+      voice: [speaker, voice]
+      language: [target_language_code, language]
+      sample_rate: [speech_sample_rate, sample_rate]
+    defaults: {}

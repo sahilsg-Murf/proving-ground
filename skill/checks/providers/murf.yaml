@@ -1,0 +1,9 @@
+provider: murf
+display: Murf
+used_for: Falcon TTS, Finch STT, BVC
+env: MURF_API_KEY
+scope_test:
+  method: GET
+  url: https://api.murf.ai/v1/speech/voices
+  header: api-key
+  ok_status: [200]

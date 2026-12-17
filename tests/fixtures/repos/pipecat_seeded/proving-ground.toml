@@ -1,0 +1,58 @@
+# Written by the coding agent in Stage 1. No keys here.
+[agent]
+name = "collections-hi-en"
+customer = "Lending Co."
+languages = ["hi", "en"]
+regions = ["ap-south-1"]
+peak_concurrent_calls = 142
+reference_providers = ["azure"]
+
+[accounts.elevenlabs]
+concurrency = 200
+[accounts.deepgram]
+concurrency = 200
+[accounts.murf]
+concurrency = 300
+[accounts.sarvam]
+concurrency = 60
+
+[[candidates]]
+arm = "tts"
+vendor = "murf"
+service = "pipecat_murf_tts.MurfTTSService"
+[candidates.args]
+voice_id = "hi-IN-ayushi"
+"params.multi_native_locale" = "en-IN"
+sample_rate = 24000
+url = "wss://us-east.api.murf.ai/v1/speech/stream-input"
+
+[[candidates]]
+arm = "tts"
+vendor = "sarvam"
+service = "pipecat.services.sarvam.tts.SarvamHttpTTSService"
+[candidates.args]
+voice_id = "anushka"
+model = "bulbul:v2"
+"params.language" = "hi-IN"
+sample_rate = 8000
+
+[[candidates]]
+arm = "stt"
+vendor = "sarvam"
+service = "pipecat.services.sarvam.stt.SarvamBatchSTTService"
+[candidates.args]
+model = "saarika:v2.5"
+language = "hi-IN"
+
+[[candidates]]
+arm = "stt"
+vendor = "murf"
+service = "pipecat.services.murf.stt.FinchSTTService"
+[candidates.args]
+"params.model" = "finch-indic"
+"params.language" = ["hi", "en"]
+"params.encoding" = "mulaw"
+sample_rate = 8000
+"params.keywords" = ["EMI", "Lending Co.", "NACH", "foreclosure"]
+"params.bvc" = true
+url = "wss://global.finch.api.murf.ai/v1/speech-to-text/stream"

@@ -1,0 +1,26 @@
+vendor: murf
+source: https://murf.ai/api/docs  # M0: replace with the published limits page
+pinned_on: null
+confirm: true
+# Host names below are placeholders until M0 pins the published page.
+hosts:
+  tts:
+    - {host: global.api.murf.ai, geo: global}
+    - {host: in.api.murf.ai, geo: in}
+    - {host: us-east.api.murf.ai, geo: us}
+  stt:
+    - {host: indic.finch.api.murf.ai, geo: in, model_family: indic}
+    - {host: global.finch.api.murf.ai, geo: global, model_family: global}
+default_host:
+  tts: global.api.murf.ai
+concurrency:
+  # Over the connection limit Falcon closes with 1008; over the per-context limit, 4029.
+  connections_per_effective_concurrency: 10
+  plan_default: null
+idle_timeout_s: 180
+close_codes:
+  1008: connection limit exceeded
+  4029: per-context concurrency limit exceeded
+  4002: wrong Finch host; follow redirect_url
+log_codes:
+  NO_VOICE_CONFIG: text arrived on a context before voice_config

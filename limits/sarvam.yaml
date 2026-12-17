@@ -1,0 +1,16 @@
+vendor: sarvam
+source: https://docs.sarvam.ai/
+pinned_on: null
+confirm: true
+hosts:
+  tts:
+    - {host: api.sarvam.ai, geo: in}
+  stt:
+    - {host: api.sarvam.ai, geo: in}
+default_host:
+  tts: api.sarvam.ai
+  stt: api.sarvam.ai
+concurrency:
+  plan_default: null
+close_codes:
+  429: rate limit

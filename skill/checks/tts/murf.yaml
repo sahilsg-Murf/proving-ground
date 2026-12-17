@@ -1,0 +1,76 @@
+vendor: murf
+display: Murf Falcon
+arm: tts
+provider: murf
+limits: murf
+# A missing or unknown model falls back to Falcon without an error (Appendix J).
+models: [falcon-2.1, falcon-2, FALCON]
+model_required: true
+voice:
+  required: true
+  pattern: "^[a-z]{2}-[A-Z]{2}-[a-z]+$"
+  # The voice id carries its locale: hi-IN-ayushi speaks hi-IN.
+  locale_from_id: "^(?P<locale>[a-z]{2}-[A-Z]{2})-"
+languages: [en, hi, bn, ta, te, kn, ml, mr, gu, pa]
+# Falcon's Hindi voices expect Devanagari text.
+voice_script:
+  hi: [devanagari]
+output:
+  default: {encoding: pcm, sample_rate: 24000}
+  sample_rates: [8000, 24000, 44100, 48000]
+  encodings: [pcm, mulaw, alaw, mp3, wav]
+splits_sentences: true
+context_order:
+  config_key: voice_config
+  text_key: text
+endpoints:
+  websocket:
+    - "wss://global.api.murf.ai/v1/speech/stream-input"
+    - "wss://*.api.murf.ai/v1/speech/stream-input"
+  rest:
+    - "https://api.murf.ai/v1/speech/generate"
+    - "https://api.murf.ai/v1/speech/stream"
+    - "https://global.api.murf.ai/v1/speech/stream"
+bindings:
+  - framework: pipecat
+    module: pipecat_murf_tts
+    name: MurfTTSService
+    transport: websocket
+    confirm: true
+    fields:
+      model: [model, params.model]
+      voice: [voice_id, params.voice_id]
+      language: [params.multi_native_locale, multi_native_locale, params.locale, locale]
+      sample_rate: [sample_rate, params.sample_rate]
+      encoding: [params.format, format, encoding]
+      tokenizer: [aggregate_sentences]
+      host: [url, base_url]
+    defaults: {tokenizer: true}
+  - framework: pipecat
+    module: pipecat.services.murf
+    name: MurfTTSService
+    transport: websocket
+    confirm: true
+    fields:
+      model: [model, params.model]
+      voice: [voice_id]
+      language: [params.multi_native_locale, params.locale]
+      sample_rate: [sample_rate]
+      encoding: [params.format, encoding]
+      tokenizer: [aggregate_sentences]
+      host: [url]
+    defaults: {tokenizer: true}
+  - framework: livekit
+    module: livekit.plugins.murf
+    name: TTS
+    transport: websocket
+    confirm: true
+    fields:
+      model: [model]
+      voice: [voice, voice_id]
+      language: [locale, multi_native_locale]
+      sample_rate: [sample_rate]
+      encoding: [format, encoding]
+      tokenizer: [tokenizer, sentence_tokenizer]
+      host: [base_url, url]
+    defaults: {}

@@ -1,0 +1,67 @@
+vendor: elevenlabs
+display: ElevenLabs
+arm: tts
+provider: elevenlabs
+limits: elevenlabs
+models:
+  - eleven_flash_v2_5
+  - eleven_flash_v2
+  - eleven_turbo_v2_5
+  - eleven_turbo_v2
+  - eleven_multilingual_v2
+model_required: false
+voice:
+  required: true
+  pattern: "^[A-Za-z0-9]{20}$"
+languages: [en, hi, ta, ar, bn, de, es, fr, it, ja, ko, pt, zh]
+# Multilingual models read Devanagari and romanized Hindi.
+voice_script: {}
+# Multilingual models detect the language, so an unset locale is fine.
+language_optional: true
+output:
+  default: {encoding: mp3, sample_rate: 44100}
+  sample_rates: [8000, 16000, 22050, 24000, 44100]
+  encodings: [pcm, mulaw, alaw, mp3, opus]
+splits_sentences: false
+endpoints:
+  websocket:
+    - "wss://api.elevenlabs.io/v1/text-to-speech/*/stream-input"
+    - "wss://api.elevenlabs.io/v1/text-to-speech/*/multi-stream-input"
+  rest:
+    - "https://api.elevenlabs.io/v1/text-to-speech/*"
+bindings:
+  - framework: pipecat
+    module: pipecat.services.elevenlabs
+    name: ElevenLabsTTSService
+    transport: websocket
+    fields:
+      model: [model]
+      voice: [voice_id]
+      language: [params.language]
+      sample_rate: [sample_rate]
+      tokenizer: [aggregate_sentences]
+      host: [url]
+    defaults: {model: eleven_turbo_v2_5, encoding: pcm}
+  - framework: pipecat
+    module: pipecat.services.elevenlabs
+    name: ElevenLabsHttpTTSService
+    transport: rest
+    fields:
+      model: [model]
+      voice: [voice_id]
+      language: [params.language]
+      sample_rate: [sample_rate]
+      host: [base_url]
+    defaults: {encoding: pcm}
+  - framework: livekit
+    module: livekit.plugins.elevenlabs
+    name: TTS
+    transport: websocket
+    fields:
+      model: [model]
+      voice: [voice_id, voice]
+      language: [language]
+      format: [encoding]
+      tokenizer: [word_tokenizer]
+      host: [base_url]
+    defaults: {format: mp3_22050_32}

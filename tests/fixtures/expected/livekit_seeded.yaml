@@ -1,0 +1,24 @@
+# Every fault seeded in tests/fixtures/repos/livekit_seeded (modelled on the dry run
+# on Murf's own agent). Written from the seeds, not from the analyser's output.
+findings:
+  - {code: lookalike_folder, file: examples/elevenlabs_agent.py}
+  - {code: lookalike_folder, file: vendor/livekit-agents/examples/minimal_worker.py}
+  - {code: hardcoded_secret, file: examples/elevenlabs_agent.py}
+  - {code: runtime_loaded, file: agent/prompt_loader.py}
+  - {code: mock_by_comment, file: agent/tools.py}
+  - {code: metric_label_mismatch, file: agent/telemetry.py}
+  - {code: amd_stream, file: agent/amd.py}
+  - {code: prerendered_audio}
+  - {code: preemptive_generation}
+checks:
+  - {arm: stt, vendor: deepgram, source: code, check: stt.encoding, status: fail}        # plugin default 16 kHz
+  - {arm: stt, vendor: deepgram, source: code, check: stt.endpointing, status: fail}     # default endpointing
+  - {arm: stt, vendor: deepgram, source: code, check: stt.keywords, status: fail}        # no keyterms
+  - {arm: bvc, vendor: krisp, source: code, check: bvc.variant, status: fail}            # BVC, not BVCTelephony
+  - {arm: tts, vendor: cartesia, source: code, check: tts.format, status: fail}          # 24 kHz
+  - {arm: tts, vendor: murf, source: code, check: tts.context_order, status: fail}       # text before voice_config
+  - {arm: tts, vendor: murf, source: code, check: tts.connection, status: fail}          # connect per utterance
+  - {arm: stt, vendor: murf, source: plan, check: stt.language_hints, status: fail}      # "en" only
+  - {arm: stt, vendor: murf, source: plan, check: stt.keywords, status: fail}            # no keywords
+  - {arm: stt, vendor: murf, source: plan, check: stt.bvc, status: decide}               # bvc on top of frontend BVC
+  - {arm: tts, vendor: elevenlabs, source: plan, check: tts.model_voice, status: fail}   # eleven_v3, bad voice id

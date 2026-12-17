@@ -1,0 +1,33 @@
+vendor: krisp
+display: Krisp BVC
+arm: bvc
+provider: krisp
+limits: krisp
+bindings:
+  - framework: pipecat
+    module: pipecat.audio.filters.krisp_viva_filter
+    name: KrispVivaFilter
+    transport: local
+    variant: general
+  - framework: pipecat
+    module: pipecat.audio.filters.krisp_filter
+    name: KrispFilter
+    transport: local
+    variant: general
+  - framework: livekit
+    module: livekit.plugins.noise_cancellation
+    name: BVCTelephony
+    transport: local
+    variant: telephony
+  - framework: livekit
+    module: livekit.plugins.noise_cancellation
+    name: BVC
+    transport: local
+    variant: general
+  - framework: livekit
+    module: livekit.plugins.noise_cancellation
+    name: NC
+    transport: local
+    variant: general
+# Use the telephony model on 8 kHz lines.
+telephony_variant: telephony

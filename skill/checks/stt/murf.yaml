@@ -1,0 +1,64 @@
+vendor: murf
+display: Murf Finch
+arm: stt
+provider: murf
+limits: murf
+# Finch-Indic and Finch-Global each have their own host; the wrong host closes
+# with 4002 and a redirect_url (Appendix J). Hosts come from limits/murf.yaml.
+models: [finch-indic, finch-global]
+model_languages:
+  finch-indic: [hi, en, bn, ta, te, kn, ml, mr, gu, pa]
+  finch-global: [en, es, fr, de, it, pt, nl, ja]
+model_hosts:
+  finch-indic: indic
+  finch-global: global
+model_required: true
+input:
+  encodings: [pcm, mulaw, alaw, opus]
+  sample_rate_range: [8000, 48000]
+partials: true
+# A hint for the key language also covers these (code-mixed speech).
+code_mixing: {hi: [en]}
+endpointing: true
+keywords: true
+bvc: true
+endpoints:
+  websocket:
+    - "wss://*.api.murf.ai/v1/speech-to-text/stream"
+  rest:
+    - "https://*.api.murf.ai/v1/speech-to-text"
+confirm: true
+bindings:
+  # No Finch Pipecat service exists yet; M0 ships one. Names are placeholders.
+  - framework: pipecat
+    module: pipecat.services.murf
+    name: FinchSTTService
+    transport: websocket
+    confirm: true
+    fields:
+      model: [model, params.model]
+      language: [params.language, language]
+      sample_rate: [sample_rate]
+      encoding: [params.encoding, encoding]
+      interim: [params.interim_results, interim_results]
+      endpointing: [params.endpointing_ms, endpointing_ms]
+      keywords: [params.keywords, keywords]
+      host: [url, base_url]
+      bvc: [params.bvc, bvc]
+    defaults: {interim: true}
+  - framework: livekit
+    module: livekit.plugins.murf
+    name: STT
+    transport: websocket
+    confirm: true
+    fields:
+      model: [model]
+      language: [language]
+      sample_rate: [sample_rate]
+      encoding: [encoding]
+      interim: [interim_results]
+      endpointing: [endpointing_ms]
+      keywords: [keywords]
+      host: [base_url]
+      bvc: [bvc]
+    defaults: {interim: true}

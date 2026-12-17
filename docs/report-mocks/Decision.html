@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 8 decision</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#1F4FD1}a:hover{color:#163A9C}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E3E5EA;border-radius:10px;background:#FFFFFF;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #ECEEF2;text-align:left;vertical-align:top}
+.t thead th{background:#F7F8FA;color:#4B5563;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.t tfoot td,.t tfoot th{border-top:1px solid #E3E5EA;border-bottom:none;background:#F7F8FA;font-weight:600}
+.num{font-family:'JetBrains Mono',monospace;font-size:12.5px;white-space:nowrap}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:#E6EDFD;color:#1A3C9E}.warn{background:#FDEFD9;color:#8A3A05}.bad{background:#FBE4EA;color:#9F1239}.neu{background:#EEF0F3;color:#374151}
+.nav a{color:#374151;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:13px}.nav a:hover{background:#E9ECF1;color:#111827}
+.play{border:1px solid #D5D9E0;background:#FFFFFF;border-radius:6px;padding:3px 8px;font-size:12px;color:#1F2937;cursor:pointer;min-height:28px}
+</style>
+
+</head>
+<body>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F4F5F7; min-height: 100%; padding-bottom: 48px">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E5EA">
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#111827"/><path d="M8 18l4-5 3 3 5-7" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="font-weight: 700; font-size: 15px; color: #111827">Proving Ground</div>
+<span class="chip neu">Sample data</span>
+</div>
+<div style="font-size: 12.5px; color: #4B5563">Lending Co. · collections-hi-en · prod branch <span class="num">production/agents @ 5188dcd</span> · Report v4</div>
+</div>
+<nav class="nav" aria-label="Reports" style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px"><a href="index.html">Overview</a><a href="SetupCheck.html">1 · Setup</a><a href="OfflineSTT.html">2 · Offline STT</a><a href="BVC.html">3 · Noise and BVC</a><a href="OfflineTTS.html">4 · Offline TTS</a><a href="Simulation.html">5 · Simulation</a><a href="Shadow.html">6 · Shadow</a><a href="Canary.html">7 · Canary</a><a href="Latency.html">Latency and errors</a><a href="Scorecard.html">Call scorecard</a><a href="StackReview.html">Stack review</a><a href="Decision.html" aria-current="page" style="background: #111827; color: #FFFFFF">Decision</a></nav>
+</div>
+</header>
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px 24px 8px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.2; color: #111827; font-weight: 700">Stage 8 · Decision</h1>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #4B5563; max-width: 860px">For engineering, operations and legal. Method and data are in each stage's view.</p>
+</div><main style="max-width: 1200px; margin: 0 auto; padding: 16px 24px 0; display: flex; flex-direction: column; gap: 20px"><aside style="background: #EEF3FE; border: 1px solid #BBCBF3; border-radius: 12px; padding: 14px 16px"><div style="font-weight: 600; font-size: 14px; color: #1A3C9E">Conclusion</div><p style="margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: #1F2937">Move collections TTS to Murf Falcon in two steps, 50% then 100%, after the canary's 7-day gates pass. Start the STT canary on Finch with BVC on noisy queues next; keep Sarvam as the STT fallback. Keep ElevenLabs and Deepgram configured for 30 days.</p></aside><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Evidence by stage</h2><div style="margin-top: 14px; overflow-x: auto"><table class="t"><thead><tr><th scope="col" style="width: 16%">Stage</th><th scope="col" style="width: 58%">Result</th><th scope="col" style="width: 26%">Effect</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 600; color: #111827">1 · Setup</th><td>All candidates on streaming endpoints and 8 kHz settings before testing</td><td><span class="chip ok">Fair test</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">2 · Offline STT</th><td>Finch-Indic lowest word error rate (11.2%); Sarvam second (12.6%)</td><td><span class="chip ok">Supports Finch</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">3 · Noise</th><td>Murf BVC lowest noisy-call error with Finch; adds 110 ms</td><td><span class="chip ok">Supports BVC on noisy queues</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">4 · Offline TTS</th><td>Falcon fewest TTS errors (3.8 per 100 terms) and best number reading</td><td><span class="chip ok">Supports Falcon</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">5 · Simulation</th><td>No broken flows; no gap above the 8-point detection limit</td><td><span class="chip ok">Supports</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">6 · Shadow</th><td>Errors within gates; no limit closes; no effect on live latency</td><td><span class="chip ok">Supports</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">7 · Canary</th><td>All gates pass at 25%; outcome too early to read</td><td><span class="chip neu">In progress</span></td></tr></tbody></table></div></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Data handling</h2><div style="margin-top: 14px; overflow-x: auto"><ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.8; color: #1F2937"><li>Recordings processed on the team's machines; vendors received only the clips approved in the plan</li><li>Provider keys held in the OS keychain and the team's secrets manager; never in the repo or seen by the coding agent</li><li>No caller heard a change before simulation and shadow passed</li><li>Shadow traffic tagged and kept out of vendor dashboards</li></ul></div></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Sign-off</h2><div style="margin-top: 14px; overflow-x: auto"><table class="t"><thead><tr><th scope="col" style="width: 30%">Role</th><th scope="col" style="width: 30%">Name</th><th scope="col" style="width: 20%">Decision</th><th scope="col" style="width: 20%">Date</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 600; color: #111827">Head of engineering</th><td>[Name]</td><td><br></td><td><br></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Operations</th><td>[Name]</td><td><br></td><td><br></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Legal</th><td>[Name]</td><td><br></td><td><br></td></tr></tbody></table></div></section></main>
+</div>
+
+</body>
+</html>

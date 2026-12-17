@@ -1,0 +1,62 @@
+vendor: cartesia
+display: Cartesia
+arm: tts
+provider: cartesia
+limits: cartesia
+models: [sonic-3, sonic-2, sonic-turbo, sonic]
+model_required: false
+voice:
+  required: true
+  pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+languages: [en, hi, de, es, fr, it, ja, ko, nl, pl, pt, ru, sv, tr, zh]
+voice_script: {}
+output:
+  default: {encoding: pcm, sample_rate: 24000}
+  sample_rates: [8000, 16000, 22050, 24000, 44100, 48000]
+  encodings: [pcm, mulaw, alaw]
+splits_sentences: false
+endpoints:
+  websocket:
+    - "wss://api.cartesia.ai/tts/websocket"
+  rest:
+    - "https://api.cartesia.ai/tts/bytes"
+    - "https://api.cartesia.ai/tts/sse"
+bindings:
+  - framework: pipecat
+    module: pipecat.services.cartesia
+    name: CartesiaTTSService
+    transport: websocket
+    fields:
+      model: [model]
+      voice: [voice_id]
+      language: [params.language]
+      sample_rate: [sample_rate]
+      encoding: [encoding]
+      tokenizer: [aggregate_sentences]
+      host: [url]
+    defaults: {model: sonic-2, encoding: pcm, language: en}
+  - framework: pipecat
+    module: pipecat.services.cartesia
+    name: CartesiaHttpTTSService
+    transport: rest
+    fields:
+      model: [model]
+      voice: [voice_id]
+      language: [params.language]
+      sample_rate: [sample_rate]
+      encoding: [encoding]
+      host: [base_url]
+    defaults: {model: sonic-2, encoding: pcm, language: en}
+  - framework: livekit
+    module: livekit.plugins.cartesia
+    name: TTS
+    transport: websocket
+    fields:
+      model: [model]
+      voice: [voice]
+      language: [language]
+      sample_rate: [sample_rate]
+      encoding: [encoding]
+      tokenizer: [tokenizer]
+      host: [base_url]
+    defaults: {model: sonic-2, encoding: pcm, sample_rate: 24000, language: en}

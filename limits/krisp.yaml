@@ -1,0 +1,6 @@
+vendor: krisp
+source: https://sdk-docs.krisp.ai/
+pinned_on: null
+confirm: true
+# Local SDK: no hosts or remote concurrency limits. CPU per call is measured in N4.
+hosts: {}

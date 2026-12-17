@@ -1,0 +1,10 @@
+provider: deepgram
+display: Deepgram
+used_for: STT
+env: DEEPGRAM_API_KEY
+scope_test:
+  method: GET
+  url: https://api.deepgram.com/v1/projects
+  header: Authorization
+  prefix: "Token "
+  ok_status: [200]

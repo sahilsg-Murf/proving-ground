@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 3 noise and BVC</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#1F4FD1}a:hover{color:#163A9C}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E3E5EA;border-radius:10px;background:#FFFFFF;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #ECEEF2;text-align:left;vertical-align:top}
+.t thead th{background:#F7F8FA;color:#4B5563;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.t tfoot td,.t tfoot th{border-top:1px solid #E3E5EA;border-bottom:none;background:#F7F8FA;font-weight:600}
+.num{font-family:'JetBrains Mono',monospace;font-size:12.5px;white-space:nowrap}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ok{background:#E6EDFD;color:#1A3C9E}.warn{background:#FDEFD9;color:#8A3A05}.bad{background:#FBE4EA;color:#9F1239}.neu{background:#EEF0F3;color:#374151}
+.nav a{color:#374151;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:13px}.nav a:hover{background:#E9ECF1;color:#111827}
+.play{border:1px solid #D5D9E0;background:#FFFFFF;border-radius:6px;padding:3px 8px;font-size:12px;color:#1F2937;cursor:pointer;min-height:28px}
+</style>
+
+</head>
+<body>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #F4F5F7; min-height: 100%; padding-bottom: 48px">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E5EA">
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#111827"/><path d="M8 18l4-5 3 3 5-7" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="font-weight: 700; font-size: 15px; color: #111827">Proving Ground</div>
+<span class="chip neu">Sample data</span>
+</div>
+<div style="font-size: 12.5px; color: #4B5563">Lending Co. · collections-hi-en · prod branch <span class="num">production/agents @ 5188dcd</span> · Report v4</div>
+</div>
+<nav class="nav" aria-label="Reports" style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px"><a href="index.html">Overview</a><a href="SetupCheck.html">1 · Setup</a><a href="OfflineSTT.html">2 · Offline STT</a><a href="BVC.html" aria-current="page" style="background: #111827; color: #FFFFFF">3 · Noise and BVC</a><a href="OfflineTTS.html">4 · Offline TTS</a><a href="Simulation.html">5 · Simulation</a><a href="Shadow.html">6 · Shadow</a><a href="Canary.html">7 · Canary</a><a href="Latency.html">Latency and errors</a><a href="Scorecard.html">Call scorecard</a><a href="StackReview.html">Stack review</a><a href="Decision.html">Decision</a></nav>
+</div>
+</header>
+<div style="max-width: 1200px; margin: 0 auto; padding: 28px 24px 8px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.2; color: #111827; font-weight: 700">Stage 3 · Noise and background voice cancellation</h1>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #4B5563; max-width: 860px">The noisiest 20% of calls (682 utterances) replayed through each noise filter and then each STT candidate. Agent-speaking windows replayed through VAD to count false interruptions from televisions, traffic and other voices.</p>
+</div><main style="max-width: 1200px; margin: 0 auto; padding: 16px 24px 0; display: flex; flex-direction: column; gap: 20px"><aside style="background: #EEF3FE; border: 1px solid #BBCBF3; border-radius: 12px; padding: 14px 16px"><div style="font-weight: 600; font-size: 14px; color: #1A3C9E">Conclusion</div><p style="margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: #1F2937">Any filter beats none: false interruptions fall from 2.9 to under 1 per 10 noisy calls. Murf BVC gives the lowest error with Finch but adds about 110 ms; Krisp adds 25 ms and works with every STT. With Finch chosen, Murf BVC is on for the noisy queues only.</p></aside><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Filters compared (STT: Finch-Indic)</h2><div style="margin-top: 14px; overflow-x: auto"><table class="t"><thead><tr><th scope="col" style="width: 24%">Filter</th><th scope="col" style="width: 15%">Word error rate, noisy calls</th><th scope="col" style="width: 17%">False interruptions per 10 calls</th><th scope="col" style="width: 12%">Early cut-offs</th><th scope="col" style="width: 12%">Added latency, P50</th><th scope="col" style="width: 20%">Runs on</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 600; color: #111827">Murf BVC (inside Finch)</th><td><span class="num">15.1%</span></td><td><span class="num">0.6</span></td><td><span class="num">1.8%</span></td><td><span class="num">+110 ms</span></td><td>Murf cloud</td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Krisp BVC Telephony</th><td><span class="num">16.4%</span></td><td><span class="num">0.8</span></td><td><span class="num">2.0%</span></td><td><span class="num">+25 ms</span></td><td>Agent CPU, ~4% of a core per call</td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">None (today)</th><td><span class="num">19.8%</span></td><td><span class="num">2.9</span></td><td><span class="num">3.6%</span></td><td>—</td><td>—</td></tr></tbody></table></div></section><section style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 20px"><h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #111827">Each STT candidate, with and without a filter</h2><div style="margin-top: 14px; overflow-x: auto"><table class="t"><thead><tr><th scope="col" style="width: 34%">STT</th><th scope="col" style="width: 22%">No filter</th><th scope="col" style="width: 22%">Murf BVC</th><th scope="col" style="width: 22%">Krisp BVC</th></tr></thead><tbody><tr><th scope="row" style="font-weight: 600; color: #111827">Finch-Indic</th><td><span class="num">19.8%</span></td><td><span class="num">15.1%</span></td><td><span class="num">16.0%</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Sarvam Saaras v3</th><td><span class="num">21.4%</span></td><td>not available</td><td><span class="num">17.2%</span></td></tr><tr><th scope="row" style="font-weight: 600; color: #111827">Deepgram Nova-3</th><td><span class="num">24.6%</span></td><td>not available</td><td><span class="num">19.9%</span></td></tr></tbody></table></div></section><aside style="background: #F7F8FA; border: 1px solid #E3E5EA; border-radius: 12px; padding: 14px 16px"><div style="font-weight: 600; font-size: 14px; color: #374151">Not tested</div><p style="margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: #1F2937">Diarization stays off: Murf BVC cannot run with it. Frontend noise cancellation is off on this stack, so no filter was stacked on another.</p></aside></main>
+</div>
+
+</body>
+</html>

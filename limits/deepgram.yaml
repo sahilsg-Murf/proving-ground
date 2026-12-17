@@ -1,0 +1,16 @@
+vendor: deepgram
+source: https://developers.deepgram.com/reference/api-rate-limits
+pinned_on: null
+confirm: true
+hosts:
+  stt:
+    - {host: api.deepgram.com, geo: us}
+    - {host: api.eu.deepgram.com, geo: eu}
+default_host:
+  stt: api.deepgram.com
+concurrency:
+  plan_default: null
+close_codes:
+  1008: invalid request or audio format
+  1011: server error; no audio received in time
+  429: concurrency limit reached

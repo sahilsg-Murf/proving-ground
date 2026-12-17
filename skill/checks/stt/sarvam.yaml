@@ -1,0 +1,59 @@
+vendor: sarvam
+display: Sarvam
+arm: stt
+provider: sarvam
+limits: sarvam
+models: [saarika:v2.5, saarika:v2]
+model_languages:
+  saarika:v2.5: [hi, en, bn, ta, te, kn, ml, mr, gu, pa, od, unknown]
+  saarika:v2: [hi, en, bn, ta, te, kn, ml, mr, gu, pa, od, unknown]
+model_required: false
+input:
+  encodings: [pcm, wav]
+  sample_rate_range: [8000, 16000]
+  confirm: true
+# Sarvam's streaming endpoint returns finals only; partials are not applicable.
+partials: false
+# A hint for the key language also covers these (code-mixed speech).
+code_mixing: {hi: [en]}
+endpointing: true
+keywords: false
+bvc: false
+endpoints:
+  websocket:
+    - "wss://api.sarvam.ai/speech-to-text/ws"
+  rest:
+    - "https://api.sarvam.ai/speech-to-text"
+    - "https://api.sarvam.ai/speech-to-text-translate"
+confirm: true
+bindings:
+  - framework: pipecat
+    module: pipecat.services.sarvam
+    name: SarvamSTTService
+    transport: websocket
+    confirm: true
+    fields:
+      model: [model]
+      language: [params.language, language]
+      sample_rate: [sample_rate]
+      encoding: [params.input_audio_codec, input_audio_codec]
+      endpointing: [params.vad_signals, vad_signals, params.high_vad_sensitivity]
+    defaults: {model: saarika:v2.5}
+  - framework: pipecat
+    module: pipecat.services.sarvam
+    name: SarvamBatchSTTService
+    transport: batch
+    confirm: true
+    fields:
+      model: [model]
+      language: [language]
+    defaults: {}
+  - framework: livekit
+    module: livekit.plugins.sarvam
+    name: STT
+    transport: batch
+    confirm: true
+    fields:
+      model: [model]
+      language: [language]
+    defaults: {}

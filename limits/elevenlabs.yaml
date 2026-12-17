@@ -1,0 +1,17 @@
+vendor: elevenlabs
+source: https://elevenlabs.io/docs/models#concurrency-and-priority
+pinned_on: null
+confirm: true
+hosts:
+  tts:
+    - {host: api.elevenlabs.io, geo: us}
+    - {host: api.eu.residency.elevenlabs.io, geo: eu, restricted: enterprise data residency}
+    - {host: api.in.residency.elevenlabs.io, geo: in, restricted: enterprise data residency}
+default_host:
+  tts: api.elevenlabs.io
+concurrency:
+  plan_default: null   # plan-dependent; set account_concurrency in proving-ground.toml
+idle_timeout_s: 20
+close_codes:
+  1008: policy violation (invalid key or quota)
+  429: too many concurrent requests

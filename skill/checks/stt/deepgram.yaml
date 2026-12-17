@@ -1,0 +1,65 @@
+vendor: deepgram
+display: Deepgram
+arm: stt
+provider: deepgram
+limits: deepgram
+models:
+  - nova-3
+  - nova-3-general
+  - nova-3-medical
+  - nova-2
+  - nova-2-general
+  - nova-2-phonecall
+  - flux-general-en
+model_languages:
+  nova-3: [en, multi, es, fr, de, hi, ru, pt, ja, it, nl]
+  nova-3-general: [en, multi, es, fr, de, hi, ru, pt, ja, it, nl]
+  nova-3-medical: [en]
+  nova-2: [en, hi, es, fr, de, pt, ja, ko, zh, ru, it, nl, ta, multi]
+  nova-2-general: [en, hi, es, fr, de, pt, ja, ko, zh, ru, it, nl, ta, multi]
+  nova-2-phonecall: [en]
+  flux-general-en: [en]
+model_required: false
+input:
+  encodings: [pcm, mulaw, alaw, opus, flac]
+  sample_rate_range: [8000, 48000]
+partials: true
+endpointing: true
+keywords: true
+bvc: false
+endpoints:
+  websocket:
+    - "wss://api.deepgram.com/v1/listen"
+    - "wss://api.eu.deepgram.com/v1/listen"
+  rest:
+    - "https://api.deepgram.com/v1/listen"
+bindings:
+  - framework: pipecat
+    module: pipecat.services.deepgram
+    name: DeepgramSTTService
+    transport: websocket
+    fields:
+      model: [live_options.model]
+      language: [live_options.language]
+      sample_rate: [live_options.sample_rate, sample_rate]
+      encoding: [live_options.encoding]
+      interim: [live_options.interim_results]
+      endpointing: [live_options.endpointing, live_options.utterance_end_ms]
+      keywords: [live_options.keyterm, live_options.keywords]
+      host: [url, base_url]
+    # Pipecat's own LiveOptions defaults when none are passed.
+    defaults: {model: nova-3-general, language: en, encoding: pcm, interim: true}
+  - framework: livekit
+    module: livekit.plugins.deepgram
+    name: STT
+    transport: websocket
+    fields:
+      model: [model]
+      language: [language]
+      sample_rate: [sample_rate]
+      encoding: [encoding]
+      interim: [interim_results]
+      endpointing: [endpointing_ms]
+      keywords: [keyterms, keywords]
+      host: [base_url]
+    defaults: {model: nova-3, language: en, encoding: pcm, interim: true, sample_rate: 16000}

@@ -1,0 +1,7 @@
+provider: sarvam
+display: Sarvam
+used_for: TTS and STT
+env: SARVAM_API_KEY
+# Sarvam publishes no free read-only endpoint; the scope test runs in M0 once one is agreed.
+scope_test: null
+confirm: true

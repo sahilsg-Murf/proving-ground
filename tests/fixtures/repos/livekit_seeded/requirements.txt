@@ -1,0 +1,4 @@
+livekit-agents[deepgram,cartesia,silero,assemblyai]==1.5.15
+livekit-plugins-noise-cancellation==0.2.5
+websockets==13.1
+boto3==1.35.0

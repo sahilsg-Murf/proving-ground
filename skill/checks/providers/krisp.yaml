@@ -1,0 +1,6 @@
+provider: krisp
+display: Krisp
+used_for: Noise filter
+env: KRISP_SDK_LICENSE
+# Krisp runs as a local SDK with a model file; there is no remote scope test.
+scope_test: null

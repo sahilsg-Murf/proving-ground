@@ -1,0 +1,47 @@
+[agent]
+name = "support-hi-en"
+customer = "Electronics Co."
+line = "mulaw/8000"
+languages = ["hi", "en"]
+regions = ["ap-south-1"]
+peak_concurrent_calls = 60
+
+[accounts.murf]
+concurrency = 200
+[accounts.deepgram]
+concurrency = 150
+[accounts.cartesia]
+concurrency = 150
+[accounts.elevenlabs]
+concurrency = 150
+
+[[candidates]]
+arm = "tts"
+vendor = "murf"
+service = "livekit.plugins.murf.TTS"
+[candidates.args]
+voice = "hi-IN-ayushi"
+model = "falcon-2.1"
+sample_rate = 8000
+format = "pcm"
+
+[[candidates]]
+arm = "stt"
+vendor = "murf"
+service = "livekit.plugins.murf.STT"
+[candidates.args]
+model = "finch-indic"
+language = "en"
+sample_rate = 8000
+encoding = "pcm"
+endpointing_ms = 300
+bvc = true
+
+[[candidates]]
+arm = "tts"
+vendor = "elevenlabs"
+service = "livekit.plugins.elevenlabs.TTS"
+[candidates.args]
+voice_id = "not-a-voice"
+model = "eleven_v3"
+encoding = "pcm_8000"
