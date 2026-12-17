@@ -45,6 +45,7 @@ class Binding:
     fields: dict
     defaults: dict
     variant: str | None = None
+    nested: dict = field(default_factory=dict)  # dotted-arg head -> class, for the runner
 
     @property
     def key(self) -> str:
@@ -156,6 +157,7 @@ def load_catalog(checks_dir: str | None = None, limits_dir: str | None = None) -
                         fields={k: as_list(v) for k, v in (b.get("fields") or {}).items()},
                         defaults=dict(b.get("defaults") or {}),
                         variant=b.get("variant"),
+                        nested=dict(b.get("nested_classes") or {}),
                     )
                 )
             vendors[(spec.arm, spec.vendor)] = spec

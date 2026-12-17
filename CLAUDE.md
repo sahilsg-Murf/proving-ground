@@ -40,6 +40,8 @@ Milestone M2 in `docs/BUILD_PLAN.md`:
 - `uv run pytest` (unit, fixture-repo, git-trap and report tests)
 - `uv run ruff check`
 - `uv run pg setup check tests/fixtures/repos/pipecat_seeded --no-keys` to see the analyser at work
+- `uv run pg stt run tests/fixtures/stt/golden/export --refs tests/fixtures/stt/golden/refs/refs.jsonl --path tests/fixtures/stt/golden --replay tests/fixtures/stt/golden/replay --speed 0 --accept-open-setup` runs Stage 2 offline on the golden fixture
+- `uv run python tests/fixtures/stt/make_golden.py` rebuilds that fixture; `tests/fixtures/stt/golden_expected.yaml` holds the hand-worked numbers
 - `uv run python tests/e2e/bootstrap_harness.py pipecat_seeded livekit_seeded` runs the bootstrap prompt headless (needs `claude`; costs credit)
 
 ## Definition of done for any change

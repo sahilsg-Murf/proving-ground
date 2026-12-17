@@ -1,0 +1,33 @@
+# Golden fixture plan: three STT arms, no keys.
+[agent]
+name = "collections-hi-en"
+customer = "Lending Co."
+languages = ["hi", "en"]
+entities = ["EMI"]
+reference_teachers = ["azure:mai-transcribe", "google:gemini", "murf:finch-indic"]
+reference_judge = "google:gemini"
+
+[[candidates]]
+arm = "stt"
+vendor = "murf"
+label = "Murf Finch-Indic"
+service = "pipecat.services.murf.stt.FinchSTTService"
+[candidates.args]
+"params.model" = "finch-indic"
+
+[[candidates]]
+arm = "stt"
+vendor = "sarvam"
+label = "Sarvam Saaras v3"
+service = "pipecat.services.sarvam.stt.SarvamSTTService"
+[candidates.args]
+model = "saaras:v3"
+
+[[candidates]]
+arm = "stt"
+vendor = "deepgram"
+role = "incumbent"
+label = "Deepgram Nova-3"
+service = "pipecat.services.deepgram.stt.DeepgramSTTService"
+[candidates.args]
+"live_options.model" = "nova-3"

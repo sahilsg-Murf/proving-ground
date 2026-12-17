@@ -1,0 +1,13 @@
+{
+  "teachers": [
+    "azure:mai-transcribe",
+    "google:gemini"
+  ],
+  "judge": "google:gemini",
+  "excluded": [
+    "murf:finch-indic (teacher; murf is tested in this run)"
+  ],
+  "judge_gold_agreement": 0.961,
+  "reduced": false,
+  "pipeline_version": "fixture"
+}

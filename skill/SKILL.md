@@ -21,4 +21,14 @@ Follow `prompt/BOOTSTRAP.md` stage by stage, and stop at every APPROVE gate.
 - Fix failing checks in one draft pull request. Rerun with `--baseline pg-out/setup.json`
   so fixed checks show as Fixed. Put every `decide` result to the team.
 
-Seam recipes for later stages live in `recipes/pipecat` and `recipes/livekit` (M3 onward).
+## Stage 2 commands
+- PR 1 (timing): add the export observer from `recipes/pipecat` and nothing else. Run
+  `pg export validate <export dir>` on the first calls it writes.
+- List the incumbent STT in `proving-ground.toml` with `role = "incumbent"`, copying its
+  settings from the code, so it is tested on the same audio as the candidates.
+- References come from `pg refs build` (the machine pipeline). Never transcribe audio
+  yourself, and never hand-edit `refs.jsonl`. `pg refs check` must pass.
+- `pg stt run <export dir> --refs refs/refs.jsonl`. It needs a clean Stage 1. Put the
+  report's conclusion to the team; do not pick a vendor yourself.
+
+Seam recipes live in `recipes/pipecat` (timing now) and `recipes/livekit` (from M3 on).

@@ -205,5 +205,256 @@ def setup_check(path, branch, plan, baseline, scope_tests, no_keys, out, as_json
     sys.exit(1 if failing else 0)
 
 
+
+# ---------------------------------------------------------------- export (PR 1 output)
+
+
+@main.group()
+def export() -> None:
+    """The call export the timing pull request writes."""
+
+
+@export.command("validate")
+@click.argument("export_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--no-audio", is_flag=True, help="Skip reading the WAV files.")
+@click.option("--json", "as_json", is_flag=True)
+def export_validate(export_dir, no_audio, as_json):
+    """Check turns.jsonl and the per-side WAVs before any test reads them."""
+    from .export import validate_export  # noqa: PLC0415
+
+    summary = validate_export(Path(export_dir), check_audio=not no_audio)
+    if as_json:
+        say(json.dumps(summary.to_dict(), indent=2))
+    else:
+        say(f"calls {summary.calls} · caller turns {summary.caller_turns} · agent turns "
+            f"{summary.agent_turns} · calls ready for STT {summary.stt_ready_calls}")
+        if summary.sample_rates:
+            rates = ", ".join(f"{r} Hz × {n}" for r, n in sorted(summary.sample_rates.items()))
+            encs = ", ".join(f"{k} × {n}" for k, n in sorted(summary.encodings.items()))
+            say(f"caller audio: {rates}; {encs}")
+        for issue in summary.issues:
+            say(f"  {issue.severity:5}  {issue.where}: {issue.message}")
+        say("ok" if summary.ok else "export has errors")
+    sys.exit(0 if summary.ok else 1)
+
+
+# ---------------------------------------------------------------- references
+
+
+def _plan(path, plan):
+    from .setup.plan import load_plan  # noqa: PLC0415
+
+    return load_plan(Path(path), Path(plan) if plan else None)
+
+
+def _tested_vendors(plan) -> set[str]:
+    return {c.get("vendor") for c in plan.candidates if c.get("arm") == "stt"}
+
+
+@main.group()
+def refs() -> None:
+    """Machine-built reference transcripts. Claude never transcribes audio."""
+
+
+@refs.command("build")
+@click.argument("export_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--out", "out", default="refs/refs.jsonl", type=click.Path(dir_okay=False))
+@click.option("--path", "repo", default=".", type=click.Path(exists=True, file_okay=False),
+              help="The agent repo holding proving-ground.toml.")
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+@click.option("--teacher", "teachers", multiple=True,
+              help="vendor:model; repeat. Default: [agent] reference_teachers in the plan.")
+@click.option("--judge", help="vendor:model of the audio judge.")
+@click.option("--cmd", "cmd", help="The internal pipeline command (default $PG_REFS_CMD).")
+def refs_build(export_dir, out, repo, plan, teachers, judge, cmd):
+    """Run the reference pipeline, leaving out every vendor tested in this run."""
+    from .export import load_turns  # noqa: PLC0415
+    from .refs.model import RefsError  # noqa: PLC0415
+    from .refs.pipeline import build_job, plan_teachers, run_pipeline  # noqa: PLC0415
+
+    p = _plan(repo, plan)
+    teachers = list(teachers) or list(p.agent.get("reference_teachers", []))
+    judge = judge or p.agent.get("reference_judge")
+    fallbacks = list(p.agent.get("reference_judge_fallbacks", []))
+    tp = plan_teachers(teachers, judge, _tested_vendors(p), fallbacks)
+    for line in tp.excluded:
+        say(f"excluded: {line}")
+    out_path = Path(out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    job = build_job(load_turns(Path(export_dir)), Path(export_dir), tp, out_path)
+    try:
+        refs_, meta = run_pipeline(job, tp, cmd)
+    except RefsError as exc:
+        fail(str(exc))
+    say(f"{len(refs_)} references from {', '.join(meta.teachers)}; judge {meta.judge}"
+        + (" (reduced teacher set)" if meta.reduced else ""))
+
+
+@refs.command("check")
+@click.argument("export_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--refs", "refs_path", required=True, type=click.Path(exists=True, dir_okay=False))
+@click.option("--path", "repo", default=".", type=click.Path(exists=True, file_okay=False))
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+def refs_check(export_dir, refs_path, repo, plan):
+    """Check a reference set is fit for this run (teachers, coverage, statuses)."""
+    from .export import load_turns  # noqa: PLC0415
+    from .refs.model import RefsError, load_refs  # noqa: PLC0415
+    from .refs.pipeline import check_refs  # noqa: PLC0415
+
+    try:
+        refs_, meta = load_refs(Path(refs_path))
+    except RefsError as exc:
+        fail(str(exc))
+    problems = check_refs(refs_, meta, load_turns(Path(export_dir)),
+                          _tested_vendors(_plan(repo, plan)))
+    counts = {}
+    for r in refs_:
+        counts[r.status if r.kind == "recorded" else "synthetic"] = counts.get(
+            r.status if r.kind == "recorded" else "synthetic", 0) + 1
+    say(" · ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    for line in problems:
+        say(f"  error  {line}")
+    sys.exit(1 if problems else 0)
+
+
+# ---------------------------------------------------------------- stage 2
+
+
+@main.group()
+def stt() -> None:
+    """Stage 2: offline STT on the customer's own caller audio."""
+
+
+def _adapters(arms, replay_dir, catalog):
+    from .stt.adapters.pipecat import PipecatAdapter, build_kwargs, import_object  # noqa: PLC0415
+    from .stt.adapters.replay import ReplayAdapter  # noqa: PLC0415
+
+    adapters = []
+    store = None if replay_dir else KeyStore()
+    for arm in arms:
+        if replay_dir:
+            script = Path(replay_dir) / f"{arm.vendor}.jsonl"
+            if not script.exists():
+                fail(f"no replay script for {arm.label}: {script}")
+            adapters.append(ReplayAdapter(script, arm.label, arm.vendor))
+            continue
+        binding = catalog.match(arm.service or "")
+        if binding is None or binding.framework != "pipecat":
+            fail(f"{arm.label}: only Pipecat services run in Stage 2 so far "
+                 f"({arm.service or 'no service named in the plan'})")
+        if binding.transport != "websocket":
+            fail(f"{arm.label}: {binding.key} is a {binding.transport} service; candidates are "
+                 "tested over streaming endpoints only")
+        key = store.resolve(arm.provider)
+        if key is None:
+            fail(f"{arm.label}: key missing. Run `pg keys add {arm.provider}`.")
+        try:
+            cls = import_object(arm.service)
+            kwargs = build_kwargs(arm.args, arm.nested, cls)
+        except (ImportError, AttributeError, ValueError, TypeError) as exc:
+            fail(f"{arm.label}: cannot build {arm.service}: {type(exc).__name__}: {exc}")
+        adapters.append(PipecatAdapter(cls, kwargs, arm.label, arm.vendor, api_key=key))
+    return adapters
+
+
+@stt.command("run")
+@click.argument("export_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--refs", "refs_path", required=True, type=click.Path(exists=True, dir_okay=False))
+@click.option("--path", "repo", default=".", type=click.Path(exists=True, file_okay=False),
+              help="The agent repo holding proving-ground.toml.")
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+@click.option("--only", multiple=True, help="Run only these vendors (repeat).")
+@click.option("--setup", "setup_json", type=click.Path(dir_okay=False),
+              help="setup.json from Stage 1 (default <out>/setup.json).")
+@click.option("--accept-open-setup", is_flag=True,
+              help="Run even though Stage 1 still fails for an STT arm.")
+@click.option("--speed", default=1.0, show_default=True,
+              help="1 is recorded speed. Time to final is measured only at 1.")
+@click.option("--concurrency", default=4, show_default=True, help="Calls at once per vendor.")
+@click.option("--vad", type=click.Choice(["oracle", "none"]), default="oracle", show_default=True)
+@click.option("--replay", "replay_dir", type=click.Path(exists=True, file_okay=False),
+              help="Deterministic replay scripts instead of live services (tests and demos).")
+@click.option("--out", default="pg-out", type=click.Path(file_okay=False), show_default=True)
+def stt_run(export_dir, refs_path, repo, plan, only, setup_json, accept_open_setup, speed,
+            concurrency, vad, replay_dir, out):
+    """Stream every caller channel to every STT arm in the plan, score, and report."""
+    from .refs.model import RefsError, load_refs  # noqa: PLC0415
+    from .report.stt import render_stt  # noqa: PLC0415
+    from .stt.run import StageError, plan_arms, run_stage, setup_gate  # noqa: PLC0415
+
+    p = _plan(repo, plan)
+    catalog = load_catalog()
+    try:
+        arms = plan_arms(p, catalog)
+    except StageError as exc:
+        fail(str(exc))
+    if only:
+        unknown = set(only) - {a.vendor for a in arms}
+        if unknown:
+            fail(f"not an STT arm in the plan: {', '.join(sorted(unknown))}. Add it to "
+                 "proving-ground.toml first; only planned vendors are tested.")
+        arms = [a for a in arms if a.vendor in only]
+    if not arms:
+        fail("the plan has no STT arms. Add [[candidates]] with arm = \"stt\".")
+    out_dir = Path(out)
+    gate = setup_gate(arms, Path(setup_json) if setup_json else out_dir / "setup.json",
+                      accept_open_setup)
+    if gate:
+        fail("Stage 1 is not clean for these STT arms:\n  " + "\n  ".join(gate)
+             + "\nFix them, or pass --accept-open-setup to run anyway.")
+    try:
+        refs_, meta = load_refs(Path(refs_path))
+    except RefsError as exc:
+        fail(str(exc))
+    adapters = _adapters(arms, replay_dir, catalog)
+    keywords = list(p.agent.get("entities", []))
+    for arm in arms:
+        for k, v in arm.args.items():
+            if k.split(".")[-1] in ("keywords", "keyterm", "keyterms") and isinstance(v, list):
+                keywords += [x for x in v if x not in keywords]
+    context = {"customer": p.agent.get("customer"), "agent": p.agent.get("name")}
+    done = [0]
+
+    def progress(run):
+        done[0] += 1
+        if run.error:
+            say(f"  {run.call_id}: {run.error_kind} {run.error}", err=True)
+
+    try:
+        summary = run_stage(Path(export_dir), refs_, meta, Path(refs_path), adapters, out_dir,
+                            roles={a.label: a.role for a in arms}, speed=speed,
+                            concurrency=concurrency, vad=vad, keywords=keywords,
+                            context=context, progress=progress)
+    except StageError as exc:
+        fail(str(exc))
+    (out_dir / "OfflineSTT.html").write_text(render_stt(summary, _available(out_dir)))
+    for v in summary["vendors"]:
+        t = v["time_to_final_ms"]
+        p50 = "—" if t["p50"] is None else f"{t['p50']:.0f} ms"
+        wer = "—" if v["wer"] is None else f"{v['wer'] * 100:.1f}%"
+        say(f"{v['label']}: WER {wer} · time to final P50 {p50} · vendor errors "
+            f"{v['vendor_errors']} · client hang-ups {v['client_hangups']}")
+    say(f"\nreport: {out_dir / 'OfflineSTT.html'}")
+
+
+def _available(out_dir: Path) -> set[str]:
+    return {p.name for p in Path(out_dir).glob("*.html")}
+
+
+@main.group()
+def report() -> None:
+    """Re-render reports from saved results."""
+
+
+@report.command("stt")
+@click.option("--out", default="pg-out", type=click.Path(exists=True, file_okay=False))
+def report_stt(out):
+    from .report.stt import render_stt  # noqa: PLC0415
+
+    out_dir = Path(out)
+    summary = json.loads((out_dir / "stt.json").read_text())
+    (out_dir / "OfflineSTT.html").write_text(render_stt(summary, _available(out_dir)))
+    say(f"report: {out_dir / 'OfflineSTT.html'}")
+
 if __name__ == "__main__":
     main()

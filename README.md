@@ -4,7 +4,8 @@ An open-source playbook and Python CLI (`pg`). It lets a coding agent test, comp
 switch the STT and TTS vendors in a voice agent, in stages, on the team's own calls. Murf is
 one candidate among several, with no special treatment in the tests.
 
-Status: **milestone M2** (setup checks and keys) of [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
+Status: **milestone M3 in progress** of [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). Setup checks and
+keys (M2) are done; the export contract and Stage 2 offline STT are in; BVC (Stage 3) is next.
 
 ## What works today
 
@@ -16,7 +17,29 @@ Status: **milestone M2** (setup checks and keys) of [docs/BUILD_PLAN.md](docs/BU
 | `pg setup inspect [path] --branch <deployed>` | 0 | Read-only stack map and audit findings for `PG_PLAN.md` |
 | `pg setup check [path] [--baseline old.json]` | 1 | Every setup check on every incumbent and candidate; writes `pg-out/setup.json` and `pg-out/SetupCheck.html` |
 
-`pg setup check` exits 1 while any check fails, so CI can gate on it.
+| `pg export validate <dir>` | 2 | Checks `turns.jsonl` and the per-side WAVs the timing pull request writes |
+| `pg refs build <export>` | 2 | Runs the internal reference pipeline (`--cmd` or `$PG_REFS_CMD`) with every tested vendor left out as teacher or judge |
+| `pg refs check <export> --refs refs.jsonl` | 2 | Statuses, coverage, and no tested vendor among the teachers |
+| `pg stt run <export> --refs refs.jsonl` | 2 | Streams each caller channel to every STT arm in the plan at recorded speed; writes `pg-out/stt.json` and `pg-out/OfflineSTT.html` |
+| `pg report stt` | 2 | Re-renders `OfflineSTT.html` from `pg-out/stt.json` |
+
+`pg setup check` exits 1 while any check fails, so CI can gate on it. `pg stt run` refuses
+to start while Stage 1 still fails for an STT arm (`--accept-open-setup` overrides), refuses
+vendors not in `proving-ground.toml`, and refuses references built by a tested vendor.
+
+### Try Stage 2 without keys
+
+A golden fixture replays scripted finals, so the whole stage runs offline:
+
+```bash
+G=tests/fixtures/stt/golden
+uv run pg export validate $G/export
+uv run pg stt run $G/export --refs $G/refs/refs.jsonl --path $G --replay $G/replay \
+  --speed 0 --accept-open-setup --out pg-out
+```
+
+Live runs build each Pipecat service exactly as the plan describes it, with the key from
+`pg keys`: `uv sync --extra pipecat` plus the vendor's Pipecat extra.
 
 ## How it is built
 
@@ -28,6 +51,10 @@ Status: **milestone M2** (setup checks and keys) of [docs/BUILD_PLAN.md](docs/BU
   ignores look-alike, example and vendored folders, and never opens `.env` files.
 - Candidates that are not yet in code are listed in `proving-ground.toml` (see
   `evaluator/proving_ground/setup/plan.py`) and get exactly the same checks.
+- Stage 2 scoring (`evaluator/proving_ground/stt/`) normalises Devanagari, romanized and
+  English text the same way, folds amounts (`₹1,25,000`, `1.25 lakh`, `ek lakh pachchis
+  hazaar`) to one form, and matches jiwer's WER within 0.1 points. Masked reference words
+  match anything. Time to final is measured on the audio clock from the export's speech end.
 - Values marked `confirm: true` in the YAML have not been checked against the vendor's
   published page; M0 replaces those files with pinned copies.
 

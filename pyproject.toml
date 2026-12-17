@@ -15,12 +15,18 @@ dependencies = [
 aws = ["boto3>=1.34"]
 gcp = ["google-cloud-secret-manager>=2.20"]
 vault = ["hvac>=2.1"]
+# Stage 2 live runs through Pipecat. Add the vendor extra too, e.g. "pipecat-ai[deepgram]".
+pipecat = ["pipecat-ai>=1.0"]
 
 [project.scripts]
 pg = "proving_ground.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = [
+    "jiwer>=4.0.0",
+    "pytest>=8",
+    "ruff>=0.6",
+]
 
 [build-system]
 requires = ["hatchling>=1.25"]

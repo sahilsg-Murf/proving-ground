@@ -25,3 +25,8 @@ TTS fields: `model`, `voice`, `language`, `sample_rate`, `encoding`, `format`,
 `tokenizer`, `host`.
 STT fields: `model`, `language`, `sample_rate`, `encoding`, `interim`,
 `endpointing`, `keywords`, `host`, `bvc`.
+
+`nested_classes` tells the Stage 2 runner how to rebuild dotted plan arguments:
+`{params: .InputParams}` means `params.*` arguments become
+`<ServiceClass>.InputParams(...)`; a full dotted name such as `deepgram.LiveOptions`
+is imported as is.

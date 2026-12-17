@@ -38,6 +38,8 @@ bindings:
     module: pipecat.services.deepgram
     name: DeepgramSTTService
     transport: websocket
+    # How the runner builds dotted plan args (live_options.model -> LiveOptions(model=...)).
+    nested_classes: {live_options: deepgram.LiveOptions}
     fields:
       model: [live_options.model]
       language: [live_options.language]

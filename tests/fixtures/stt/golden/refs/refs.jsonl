@@ -1,0 +1,7 @@
+{"utterance_id": "c-1001:0", "text": "haan ji"}
+{"utterance_id": "c-1001:2", "text": "EMI ek lakh pachchis hazaar hai", "language": "mixed", "status": "fixed"}
+{"utterance_id": "c-1001:4", "text": "नहीं"}
+{"utterance_id": "c-1002:0", "text": "मेरा अकाउंट नंबर <unk> है", "status": "masked"}
+{"utterance_id": "c-1002:2", "text": "I will pay by Friday."}
+{"utterance_id": "c-1002:3", "text": "", "status": "dropped"}
+{"utterance_id": "syn:0", "text": "account number 98765 43210", "kind": "synthetic", "entities": ["9876543210"], "audio": "synthetic/syn-0.wav"}

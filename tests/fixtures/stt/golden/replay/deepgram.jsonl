@@ -1,0 +1,6 @@
+{"call_id": "c-1001", "at": 2.4, "text": "han ji"}
+{"call_id": "c-1001", "at": 9.4, "text": "EMI 125 hazaar hai"}
+{"call_id": "c-1002", "at": 3.5, "text": "mera account number 5 hai"}
+{"call_id": "c-1002", "at": 8.6, "text": "I will pay by Friday"}
+{"call_id": "syn-0000", "at": 3.0, "text": "account number 98765"}
+{"call_id": "c-1002", "at": 9.0, "error": "closed 1011", "code": 1011}

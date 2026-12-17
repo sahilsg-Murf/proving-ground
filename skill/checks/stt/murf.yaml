@@ -34,6 +34,7 @@ bindings:
     module: pipecat.services.murf
     name: FinchSTTService
     transport: websocket
+    nested_classes: {params: .InputParams}
     confirm: true
     fields:
       model: [model, params.model]

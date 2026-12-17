@@ -1,0 +1,37 @@
+# Worked out by hand from make_golden.py. 18 scored reference words:
+# c-1001:0 2, c-1001:2 3 ("emi 125000 hai"), c-1001:4 1, c-1002:0 4 (mask not counted),
+# c-1002:2 5, syn:0 3 ("account number 9876543210"). c-1002:3 is dropped.
+Murf Finch-Indic:
+  wer: 0.0                    # every final right; "1234" fills the masked word
+  entities: 1.0               # 125000, emi, 9876543210
+  short_replies: 1.0          # haan ji, नहीं
+  script_match: 1.0           # 3 of 3
+  p50: 225.0                  # 180 200 200 250 250 300
+  p90: 275.0
+  early_cutoffs: 0.0
+  missing_finals: 0.0
+  vendor_errors: 0
+  buckets: {hi-deva: 0.0, hi-latn: 0.0, en: 0.0, mixed: 0.0}
+Sarvam Saaras v3:
+  wer: 0.111111               # nahi for नहीं, "on" for "by": 2 / 18
+  entities: 1.0               # split final still carries 125000; spaced digits join
+  short_replies: 0.5
+  script_match: 0.666667      # nahi
+  p50: 350.0                  # 300 300 300 400 400 500
+  p90: 450.0
+  early_cutoffs: 0.166667     # "EMI ek lakh" final at 6.8 s, speech ends 9.0 s
+  missing_finals: 0.0
+  vendor_errors: 0
+  buckets: {hi-deva: 0.2, hi-latn: 0.0, en: 0.125, mixed: 0.0}
+Deepgram Nova-3 (incumbent):
+  wer: 0.388889               # han, missed नहीं, 4 romanized words, half the account no.
+  entities: 0.666667
+  short_replies: 0.0
+  script_match: 0.5           # mera account number ... hai
+  p50: 500.0                  # 400 400 500 500 600
+  p90: 560.0
+  early_cutoffs: 0.0
+  missing_finals: 0.166667
+  vendor_errors: 1            # close 1011 on c-1002
+  buckets: {hi-deva: 1.0, hi-latn: 0.5, en: 0.125, mixed: 0.0}
+largest_errors: [c-1002:0, c-1001:4, c-1001:0, c-1002:2, "syn:0"]
