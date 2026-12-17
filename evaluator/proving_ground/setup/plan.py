@@ -42,6 +42,7 @@ class Plan:
     candidates: list[dict] = field(default_factory=list)
     path: str | None = None
     sim: dict = field(default_factory=dict)  # [sim] pure_tools, allow_hosts
+    gates: dict = field(default_factory=dict)  # [gates] overrides of live.gates.DEFAULTS
 
     @property
     def line(self) -> tuple[str, int] | None:
@@ -70,6 +71,7 @@ def load_plan(root: Path, path: Path | None = None) -> Plan:
         candidates=list(data.get("candidates", [])),
         path=str(path),
         sim=data.get("sim", {}),
+        gates=data.get("gates", {}),
     )
 
 

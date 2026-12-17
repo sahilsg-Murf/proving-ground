@@ -40,3 +40,32 @@ What the observer records, all as wall-clock epoch seconds:
 | vendor, model, voice | read from the `stt` and `tts` objects actually built |
 
 Check the result with `pg export validate exports/` before any test reads it.
+
+## Shadow and scorecards (PR 4)
+
+`shadow_tts.py` sends a sample of live agent turns to the candidate TTS on a separate key.
+The audio is dropped; only time to first audio and errors are kept, one line per turn in
+`shadow.jsonl`. The live path calls `offer`, a plain function that queues and returns; a
+full queue drops the turn. 429, 1008 and 4029 pause the shadow with exponential backoff.
+`PG_SHADOW_OFF=1` stops new shadow work at once.
+
+```python
+from shadow_tts import ShadowTap, ShadowTee, pipecat_synth
+
+tee = ShadowTee(pipecat_synth(lambda: CandidateTTS(api_key=shadow_key, ...)),
+                vendor="<candidate>", share=0.15, log_path="shadow.jsonl")
+await tee.start()
+pipeline = Pipeline([..., llm, ShadowTap(tee, call_id), tts, transport.output(), ...])
+```
+
+`scorecard.py` writes one line per call to `scorecards.jsonl` when the call ends:
+per-turn component times, voice-to-voice measured directly, vendor errors by component,
+close codes, and client hang-ups counted apart. Feed it from the timing observer.
+
+## Routing hook (PR 5)
+
+`routing_hook.py` picks the vendor at call start from `pg_routing.json` or `PG_ROUTING`.
+A call's bucket is a hash of its ID, so the split needs no shared state, and the choice is
+stored in the call's metadata so each call keeps one vendor. To revert, set `"share": 0`
+or `"force": "<incumbent>"`; the config is reread every 30 seconds, so every new call is
+on the incumbent within a minute. A config that fails to parse keeps the last good one.

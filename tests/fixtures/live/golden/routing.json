@@ -1,0 +1,7 @@
+{
+  "key": "pg_tts",
+  "incumbent": "elevenlabs",
+  "candidate": "murf",
+  "share": 0.25,
+  "salt": "collections-v42"
+}

@@ -972,6 +972,198 @@ def sim_compare(scenarios_path, copies, exports, stacks, escapes, mocks_path, ru
         fail("a simulated call reached, or could reach, a live system; the run does not count")
 
 
+# --- Stages 6 and 7: shadow, canary, latency, scorecards ------------------------------------
+
+@main.group()
+def live() -> None:
+    """Live views from scorecards.jsonl and shadow.jsonl (Stages 6 and 7)."""
+
+
+def _live_ctx(p) -> dict:
+    return {"customer": p.agent.get("customer"), "agent": p.agent.get("name")}
+
+
+def _cards(path):
+    from .live.records import RecordError, load_scorecards  # noqa: PLC0415
+
+    try:
+        return load_scorecards(Path(path))
+    except (RecordError, ValueError) as exc:
+        fail(str(exc))
+
+
+def _write(out, name, html, data=None, stem=None):
+    out_dir = Path(out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if data is not None:
+        (out_dir / f"{stem}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    (out_dir / name).write_text(html(_available(out_dir)))
+    say(f"\nreport: {out_dir / name}")
+
+
+_SC = click.option("--scorecards", "cards_path", required=True,
+                   type=click.Path(exists=True, dir_okay=False))
+_OUT = click.option("--out", default="pg-out", show_default=True,
+                    type=click.Path(file_okay=False))
+_SAMPLE = click.option("--sample", is_flag=True, help="Mark the report as sample data.")
+_PATH = click.option("--path", "repo", default=".", type=click.Path(exists=True,
+                                                                     file_okay=False))
+_PLAN = click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+
+
+@live.command("shadow")
+@click.option("--shadow", "shadow_path", required=True,
+              type=click.Path(exists=True, dir_okay=False))
+@_SC
+@click.option("--key-limit", type=int, help="Concurrency limit on the shadow key.")
+@click.option("--label", "labels", multiple=True, help="VENDOR=name shown in the report.")
+@_PATH
+@_PLAN
+@_SAMPLE
+@_OUT
+def live_shadow(shadow_path, cards_path, key_limit, labels, repo, plan, sample, out):
+    """Shadow gates; write shadow.json and Shadow.html. Exits 1 if a gate fails."""
+    from .live.gates import shadow_summary  # noqa: PLC0415
+    from .live.records import RecordError, load_shadow  # noqa: PLC0415
+    from .report.live import render_shadow  # noqa: PLC0415
+
+    p = _plan(repo, plan)
+    try:
+        shadow = load_shadow(Path(shadow_path))
+    except (RecordError, ValueError) as exc:
+        fail(str(exc))
+    live_cards = [c for c in _cards(cards_path) if c["stage"] == "shadow"] or \
+        _cards(cards_path)
+    s = shadow_summary(shadow, live_cards, p.gates, key_limit)
+    names = _pairs(labels, "--label")
+    s.update(labels=[names.get(v, v) for v in s["vendors"]], context=_live_ctx(p),
+             sample=sample)
+    for r in s["rows"]:
+        say(f"{r['gate']}: {r['result']}")
+    say("canary may open" if s["open_canary"] else
+        "canary stays closed" + ("" if s["enough"] else " (not enough shadow traffic yet)"))
+    _write(out, "Shadow.html", lambda a: render_shadow(s, a), s, "shadow")
+    if s["failed"]:
+        fail("a shadow gate failed")
+
+
+@live.command("canary")
+@_SC
+@click.option("--key", "route_key", default="pg_tts", show_default=True)
+@click.option("--incumbent", required=True)
+@click.option("--candidate", required=True)
+@click.option("--arm", default="TTS", show_default=True)
+@click.option("--outcome", help="The team's outcome value to watch, e.g. promise_to_pay.")
+@click.option("--label", "labels", multiple=True, help="VENDOR=name shown in the report.")
+@_PATH
+@_PLAN
+@_SAMPLE
+@_OUT
+def live_canary(cards_path, route_key, incumbent, candidate, arm, outcome, labels, repo, plan,
+                sample, out):
+    """Canary gates against control; write canary.json and Canary.html. Exits 1 on a failed
+    gate, so a job can page the on-call engineer to revert."""
+    from .live.gates import canary_summary  # noqa: PLC0415
+    from .report.live import render_canary  # noqa: PLC0415
+
+    p = _plan(repo, plan)
+    s = canary_summary(_cards(cards_path), route_key, incumbent, candidate, p.gates, outcome)
+    if not s["canary_calls"]:
+        fail(f"no calls routed to {candidate} under {route_key}")
+    names = _pairs(labels, "--label")
+    s.update(incumbent_label=names.get(incumbent, incumbent),
+             candidate_label=names.get(candidate, candidate), arm=arm,
+             context=_live_ctx(p), sample=sample)
+    for r in s["rows"]:
+        say(f"{r['measure']}: {r['result']}")
+    _write(out, "Canary.html", lambda a: render_canary(s, a), s, "canary")
+    if s["failed"]:
+        fail(f"canary gate failed: revert by setting {route_key} to {incumbent}")
+
+
+@live.command("latency")
+@_SC
+@click.option("--role", "roles", multiple=True,
+              help="STACK=incumbents|leaders, where STACK is tts_vendor+stt_vendor.")
+@click.option("--label", "labels", multiple=True, help="STACK=name shown in the report.")
+@click.option("--stage", "stages", multiple=True, help="Only calls from these stages.")
+@_PATH
+@_PLAN
+@_SAMPLE
+@_OUT
+def live_latency(cards_path, roles, labels, stages, repo, plan, sample, out):
+    """Latency by component and error rates; write latency.json and Latency.html."""
+    from .live.gates import latency_summary  # noqa: PLC0415
+    from .report.live import render_latency  # noqa: PLC0415
+
+    p = _plan(repo, plan)
+    cards = [c for c in _cards(cards_path) if not stages or c["stage"] in stages]
+    s = latency_summary(cards, _pairs(labels, "--label"))
+    rl = _pairs(roles, "--role")
+    for x in s["stacks"]:
+        if x["key"] in rl:
+            x["role"] = rl[x["key"]]
+    order = {"incumbents": 0, "leaders": 1}
+    s["stacks"].sort(key=lambda x: order.get(x.get("role"), 2))
+    hours = (max(c["_start"] for c in cards) - min(c["_start"] for c in cards)) / 3600 \
+        if cards else 0
+    s["filters"] = [f"Source: {', '.join(stages) if stages else 'all stages'}",
+                    f"Last {hours:.0f} h", "Language: all", "Arm: TTS + STT"]
+    s.update(context=_live_ctx(p), sample=sample)
+    for x in s["stacks"]:
+        v = next((c for c in x["components"] if c["field"] == "v2v_ms"), None)
+        say(f"{x['label']}: {x['calls']} calls, V2V P50 {v['p50'] if v else '—'} ms")
+    _write(out, "Latency.html", lambda a: render_latency(s, a), s, "latency")
+
+
+@live.command("scorecard")
+@click.argument("call_id")
+@_SC
+@_PATH
+@_PLAN
+@_SAMPLE
+@_OUT
+def live_scorecard(call_id, cards_path, repo, plan, sample, out):
+    """Render one call's scorecard as Scorecard.html."""
+    from .report.live import render_scorecard  # noqa: PLC0415
+
+    card = next((c for c in _cards(cards_path) if c["call_id"] == call_id), None)
+    if card is None:
+        fail(f"no scorecard for {call_id}")
+    p = _plan(repo, plan)
+    _write(out, "Scorecard.html",
+           lambda a: render_scorecard(card, a, _live_ctx(p), sample))
+
+
+@main.group()
+def route() -> None:
+    """Check the routing config the canary hook reads."""
+
+
+@route.command("check")
+@click.option("--config", "config_path", required=True,
+              type=click.Path(exists=True, dir_okay=False))
+@click.option("--ids", default=10000, show_default=True, help="Synthetic call IDs to route.")
+def route_check(config_path, ids):
+    """Route synthetic call IDs through the hook and check the share is within 1 point."""
+    import importlib.util  # noqa: PLC0415
+
+    hook = Path(__file__).resolve().parents[2] / "skill/recipes/pipecat/routing_hook.py"
+    spec = importlib.util.spec_from_file_location("pg_routing_hook", hook)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    r = mod.Router(config_path)
+    cfg = r.config()
+    picks = [r.choose(f"call-{i:06d}", {}) for i in range(ids)]
+    got = picks.count(cfg["candidate"]) / ids
+    target = 0.0 if cfg.get("force") == cfg["incumbent"] else \
+        1.0 if cfg.get("force") == cfg["candidate"] else float(cfg["share"])
+    say(f"{cfg['key']}: {got * 100:.2f}% of {ids:,} calls on {cfg['candidate']} "
+        f"(target {target * 100:.0f}%)")
+    if abs(got - target) > 0.01:
+        fail("share is more than 1 point from the target")
+
+
 @main.group()
 def report() -> None:
     """Re-render reports from saved results."""

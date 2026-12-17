@@ -57,4 +57,18 @@ Follow `prompt/BOOTSTRAP.md` stage by stage, and stop at every APPROVE gate.
 - `pg sim suite`, run it, then `pg sim compare`. Report the detectable gap with every
   result; never call two stacks equal.
 
+## Stage 6 commands
+- PR 4 adds `recipes/pipecat/shadow_tts.py` and `scorecard.py`. The shadow uses its own
+  key with its own quota, never the production key; the team adds it with `pg keys add`.
+- Shadow starts at 15% of turns; `PG_SHADOW_OFF=1` stops it at once.
+- After 48 hours including a peak, `pg live shadow` and `pg live latency`. The canary
+  opens only when every gate passes and the minimum volume is met.
+
+## Stage 7 commands
+- PR 5 adds `recipes/pipecat/routing_hook.py` and the canary version. `pg route check`
+  must pass before the PR is marked ready; the team merges and deploys, never the agent.
+- Start at 5%, then 25%. `pg live canary` daily; on a failed gate, tell the on-call
+  engineer to set the routing key back to the incumbent. Do not move on before a stage's
+  minimum time and calls.
+
 Seam recipes live in `recipes/pipecat` (timing now) and `recipes/livekit` (from M3 on).

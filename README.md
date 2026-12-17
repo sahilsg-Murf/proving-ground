@@ -35,6 +35,11 @@ Status: milestones M2 (setup checks and keys) and M3 (export, offline STT, noise
 | `pg sim allow-hosts` | 5 | `PG_SIM_ALLOW` for the network guard, from the planned vendors' streaming endpoints |
 | `pg sim compare --copy A=results --copy B=results` | 5 | M1 to M6 with the detectable gap; writes `Simulation.html`; exits 1 if a call reached a live system |
 | `pg sim power --calls 180` | 5 | Smallest completion gap a run can detect (one-sided, 95%, 80% power) |
+| `pg live shadow --shadow shadow.jsonl --scorecards scorecards.jsonl` | 6 | Gates to open the canary (vendor errors apart from client hang-ups, limit closes, live latency change, minimum volume); writes `Shadow.html`; exits 1 on a failed gate |
+| `pg live canary --scorecards scorecards.jsonl --incumbent A --candidate B` | 7 | Canary against control on latency, completion, early hang-ups, vendor errors and the team's outcome; stage minimums; writes `Canary.html`; exits 1 with the revert step on a failed gate |
+| `pg live latency --scorecards scorecards.jsonl` | 6, 7 | Per-component percentiles and error rates per stack; writes `Latency.html` |
+| `pg live scorecard <call id> --scorecards scorecards.jsonl` | 6, 7 | One call's record as `Scorecard.html`, caller digits masked |
+| `pg route check --config pg_routing.json` | 7 | Routes 10,000 synthetic call IDs through the hook; exits 1 if the share is more than 1 point off |
 
 `pg setup check` exits 1 while any check fails, so CI can gate on it. `pg stt run` refuses
 to start while Stage 1 still fails for an STT arm (`--accept-open-setup` overrides), refuses

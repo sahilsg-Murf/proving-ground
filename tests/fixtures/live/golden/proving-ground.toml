@@ -1,0 +1,6 @@
+[agent]
+name = "Collections agent"
+customer = "Fixture Finance"
+
+[gates]
+shadow_min_turns = 50
