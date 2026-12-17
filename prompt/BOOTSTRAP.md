@@ -12,9 +12,12 @@ You are helping me test, and possibly switch, the speech-to-text (STT) and text-
 ## Stage 0: Inspect (read-only)
 1. Ask me which branch is deployed, and audit that branch, not the default.
 2. Identify the framework and version, and find the entry point the worker actually runs. Ignore proof-of-concept, example and vendored folders. List any code or prompts loaded at run time that the repo cannot show.
-3. Find the three seams: where STT and TTS are created, where a turn starts and ends, and where a call starts.
-4. Record the current STT, TTS, LLM, voice, language, line format (for example 8 kHz G.711) and any noise filter.
-5. Write `PG_PLAN.md`:
+3. Install the pinned release (`uv tool install proving-ground==<version>`) and run
+   `pg setup inspect . --branch <deployed>`. Use its stack map and findings as your starting
+   point, and check each finding in the code yourself.
+4. Find the three seams: where STT and TTS are created, where a turn starts and ends, and where a call starts.
+5. Record the current STT, TTS, LLM, voice, language, line format (for example 8 kHz G.711) and any noise filter.
+6. Write `PG_PLAN.md`:
    - stack map and findings;
    - candidates to test;
    - data that would leave the repo and where it would go;
@@ -23,7 +26,7 @@ You are helping me test, and possibly switch, the speech-to-text (STT) and text-
    APPROVE.
 
 ## Stage 1: Setup checks
-Install the pinned release: `uv tool install proving-ground==<version>`. Run `pg keys check`, then `pg setup check`. Fix what it reports in one draft pull request, for example a non-streaming endpoint, the wrong line format, or a locale mismatch. List the decisions you can't make. APPROVE.
+Write each candidate's proposed settings into `proving-ground.toml`. Run `pg keys check`, then `pg setup check`. Fix what it reports in one draft pull request, for example a non-streaming endpoint, the wrong line format, or a locale mismatch. List the decisions you can't make. APPROVE.
 
 ## Stage 2–4: Offline tests
 Add per-turn timing and the `turns.jsonl` export in a draft pull request. APPROVE. Then run, in order:

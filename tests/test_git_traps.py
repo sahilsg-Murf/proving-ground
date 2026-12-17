@@ -33,14 +33,23 @@ def test_stale_default_branch_is_found(fixture_repo):
     f = _codes(scan)["stale_default_branch"]
     assert "main is 4 commits behind production" in f.detail
     assert "lacks bot.py" in f.detail
-    assert "wrong_branch_checked_out" not in _codes(scan)
+    assert "other_branch_checked_out" not in _codes(scan)
 
 
-def test_auditing_the_wrong_branch_fails(fixture_repo):
+def test_deployed_branch_is_read_from_git_when_another_is_checked_out(fixture_repo):
     repo = _stale_repo(fixture_repo)
     git(repo, "switch", "-q", "main")
     scan = analyse_repo(repo, load_catalog(), deployed_branch="production")
-    assert _codes(scan)["wrong_branch_checked_out"].severity == "fail"
+    codes = _codes(scan)
+    assert codes["other_branch_checked_out"].severity == "info"
+    assert "stale_default_branch" in codes
+    # bot.py exists only on production, so finding it proves production was read
+    assert scan.entry_points == ["bot.py"]
+    assert {s.vendor for s in scan.primary_services()} == {"deepgram", "elevenlabs"}
+    # the checkout was left alone
+    assert git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+    assert git(repo, "status", "--porcelain") == ""
+    assert not (repo / "bot.py").exists()
 
 
 def test_unconfirmed_deployed_branch_asks(fixture_repo):

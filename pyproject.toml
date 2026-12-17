@@ -50,6 +50,7 @@ ignore = ["S101", "S603", "S607", "UP031"]
 "tests/**" = ["S105", "S106", "S108"]
 # The page shell mirrors docs/report-mocks line for line.
 "evaluator/proving_ground/report/layout.py" = ["E501"]
+"tests/e2e/*" = ["E501", "S603"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["proving_ground"]

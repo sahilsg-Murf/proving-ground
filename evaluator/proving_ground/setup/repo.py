@@ -10,7 +10,10 @@ from __future__ import annotations
 
 import re
 import shlex
+import shutil
 import subprocess
+import tarfile
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -247,10 +250,10 @@ def git_info(root: Path, deployed_branch: str | None, entry_points: list[str]) -
     if head != deployed_branch and _git(root, "rev-parse", "HEAD") != _git(
             root, "rev-parse", deployed_branch):
         findings.append(Finding(
-            code="wrong_branch_checked_out", severity="fail",
+            code="other_branch_checked_out", severity="info",
             title=f"Checked out {head}, but {deployed_branch} is deployed",
-            detail="The audit must read the deployed branch.",
-            fix=f"git switch {deployed_branch}"))
+            detail=f"Audited {deployed_branch} from git; the checkout was left alone. Open pull "
+                   f"requests against {deployed_branch}."))
     if default and default != deployed_branch:
         behind = _git(root, "rev-list", "--count", f"{default}..{deployed_branch}")
         ahead = _git(root, "rev-list", "--count", f"{deployed_branch}..{default}")
@@ -283,9 +286,56 @@ def _fields_for(binding, call) -> dict[str, FieldValue]:
     return out
 
 
+def _export_branch(root: Path, branch: str) -> Path | None:
+    """Copy a branch's tree out of git into a temp folder, without touching the checkout."""
+    dest = Path(tempfile.mkdtemp(prefix="pg-branch-"))
+    archive = dest / "tree.tar"
+    try:
+        proc = subprocess.run(["git", "-C", str(root), "archive", "--format=tar", "-o",
+                               str(archive), branch], capture_output=True, timeout=120,
+                              check=False)
+        if proc.returncode != 0:
+            shutil.rmtree(dest, ignore_errors=True)
+            return None
+        tree = dest / "tree"
+        with tarfile.open(archive) as tar:
+            tar.extractall(tree, filter="data")
+        archive.unlink()
+        return tree
+    except (OSError, subprocess.TimeoutExpired, tarfile.TarError):
+        shutil.rmtree(dest, ignore_errors=True)
+        return None
+
+
 def analyse_repo(root: Path, catalog: Catalog, deployed_branch: str | None = None,
                  entry_points: list[str] | None = None) -> RepoScan:
+    """Analyse the deployed branch. If another branch is checked out, read the deployed
+    branch's tree from git instead of the working copy, and leave the checkout alone."""
     root = root.resolve()
+    if deployed_branch:
+        head = _git(root, "rev-parse", "HEAD")
+        target = _git(root, "rev-parse", "--verify", "--quiet", f"{deployed_branch}^{{commit}}")
+        if head and target and head != target:
+            tree = _export_branch(root, deployed_branch)
+            if tree is not None:
+                try:
+                    scan = _analyse(tree, catalog, entry_points)
+                finally:
+                    shutil.rmtree(tree.parent, ignore_errors=True)
+                scan.root = root
+                git, git_findings = git_info(root, deployed_branch, scan.entry_points)
+                git["audited_from"] = f"{deployed_branch} (read from git; checkout untouched)"
+                scan.git = git
+                scan.findings = git_findings + scan.findings
+                return scan
+    scan = _analyse(root, catalog, entry_points)
+    git, git_findings = git_info(root, deployed_branch, scan.entry_points)
+    scan.git = git
+    scan.findings = git_findings + scan.findings
+    return scan
+
+
+def _analyse(root: Path, catalog: Catalog, entry_points: list[str] | None) -> RepoScan:
     files: dict[str, FileScan] = {}
     other_texts: list[str] = []
     audio_files: list[str] = []
@@ -571,12 +621,9 @@ def analyse_repo(root: Path, catalog: Catalog, deployed_branch: str | None = Non
             title="Preemptive generation is on",
             detail="Expect up to twice the TTS calls in shadow; size concurrency for it."))
 
-    git, git_findings = git_info(root, deployed_branch, entry_points)
-    findings = git_findings + findings
-
     return RepoScan(root=root, files=files, entry_points=entry_points, entry_source=source,
                     reachable=reachable, services=services, findings=findings, framework=fw,
-                    prompt_texts=prompt_texts, git=git)
+                    prompt_texts=prompt_texts, git={})
 
 
 def _fmt_path(path: tuple[str, ...]) -> str:

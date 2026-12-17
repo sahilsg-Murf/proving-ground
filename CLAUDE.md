@@ -36,6 +36,12 @@ Milestone M2 in `docs/BUILD_PLAN.md`:
 3. Build two fixture repos, one Pipecat and one LiveKit agent in Python, with every setup misconfiguration seeded. Write the setup-check analyser until it finds all of them.
 4. Run `prompt/BOOTSTRAP.draft.md` against the fixture repos in headless Claude Code and record what it gets wrong.
 
+## Commands
+- `uv run pytest` (unit, fixture-repo, git-trap and report tests)
+- `uv run ruff check`
+- `uv run pg setup check tests/fixtures/repos/pipecat_seeded --no-keys` to see the analyser at work
+- `uv run python tests/e2e/bootstrap_harness.py pipecat_seeded livekit_seeded` runs the bootstrap prompt headless (needs `claude`; costs credit)
+
 ## Definition of done for any change
 - Unit tests pass (`uv run pytest`); `uv run ruff check` is clean.
 - Any new report field appears in the matching mock, or the mock is updated in the same change.

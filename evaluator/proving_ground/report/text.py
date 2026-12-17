@@ -17,6 +17,8 @@ def stack_map(result: dict) -> str:
         out.append(f"- Branch audited: {git.get('head')} @ {git.get('commit')}"
                    + (f" (deployed: {git['deployed_branch']})" if git.get("deployed_branch")
                       else " (deployed branch not confirmed)"))
+        if git.get("audited_from"):
+            out.append(f"- Code read from: {git['audited_from']}")
     out.append(f"- Entry point: {', '.join(result['entry_points']) or 'not found'} "
                f"(from {result['entry_source']})")
     out.append(f"- Framework: {', '.join(p['frameworks']) or 'unknown'}")
