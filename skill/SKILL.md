@@ -31,4 +31,11 @@ Follow `prompt/BOOTSTRAP.md` stage by stage, and stop at every APPROVE gate.
 - `pg stt run <export dir> --refs refs/refs.jsonl`. It needs a clean Stage 1. Put the
   report's conclusion to the team; do not pick a vendor yourself.
 
+## Stage 3 commands
+- List standalone noise filters in `proving-ground.toml` with `arm = "bvc"`. Filters that
+  live inside an STT service (a flag such as `bvc`) are added automatically.
+- Record `diarization` and `frontend_noise_cancellation` under `[agent]`; never stack a
+  filter on frontend noise cancellation.
+- `pg bvc run <export dir> --refs refs/refs.jsonl`.
+
 Seam recipes live in `recipes/pipecat` (timing now) and `recipes/livekit` (from M3 on).

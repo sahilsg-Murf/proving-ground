@@ -102,6 +102,8 @@ def main() -> None:
                      ("c-1002", 8.60, "I will pay by Friday"),
                      ("syn-0000", 3.00, "account number 98765")],
     }
+    # S7: Murf without its keyword hints mishears "EMI" once.
+    scripts["murf.nohints"] = [(c, at, t.replace("EMI", "emmi")) for c, at, t in scripts["murf"]]
     for vendor, finals in scripts.items():
         lines = [{"call_id": c, "at": at, "text": t} for c, at, t in finals]
         if vendor == "deepgram":
@@ -125,6 +127,7 @@ label = "Murf Finch-Indic"
 service = "pipecat.services.murf.stt.FinchSTTService"
 [candidates.args]
 "params.model" = "finch-indic"
+"params.keywords" = ["EMI"]
 
 [[candidates]]
 arm = "stt"

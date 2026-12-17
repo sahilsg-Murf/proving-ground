@@ -87,7 +87,8 @@ def synthetic_jobs(refs: list[Reference], refs_path: Path) -> list[Job]:
 def run_stage(export_dir: Path, refs: list[Reference], meta: RefsMeta, refs_path: Path,
               adapters: list, out_dir: Path, *, roles: dict | None = None, speed: float = 1.0,
               concurrency: int = 4, vad: str = "oracle", keywords: list[str] | None = None,
-              context: dict | None = None, progress=None) -> dict:
+              context: dict | None = None, progress=None, nohint_adapters: list | None = None,
+              load_streams: int = 0) -> dict:
     turns = load_turns(export_dir)
     problems = check_refs(refs, meta, turns, {a.vendor for a in adapters})
     if problems:
@@ -103,12 +104,31 @@ def run_stage(export_dir: Path, refs: list[Reference], meta: RefsMeta, refs_path
                                                  vad=vad, on_call=progress) for a in adapters))
 
     results = asyncio.run(go())
+    nohint_results = []
+    if nohint_adapters:
+        async def go_nohints():
+            return await asyncio.gather(*(run_vendor(a, jobs, concurrency=concurrency,
+                                                     speed=speed, vad=vad)
+                                          for a in nohint_adapters))
+        nohint_results = asyncio.run(go_nohints())
+    load = []
+    if load_streams > 0:
+        load = run_load(adapters, jobs, load_streams, speed, vad)
     for adapter, result in zip(adapters, results, strict=True):
         result["role"] = (roles or {}).get(adapter.label, "candidate")
         slug = "".join(c if c.isalnum() else "-" for c in adapter.label.lower()).strip("-")
         (out_dir / "stt" / f"{slug}.hyps.json").write_text(
             json.dumps(result, ensure_ascii=False, indent=1))
     scored = score_all(results, refs, keywords or [])
+    boosting = []
+    if nohint_results:
+        plain = score_all(nohint_results, refs, keywords or [])["vendors"]
+        with_hints = {v["label"]: v for v in scored["vendors"]}
+        for adapter, v in zip(nohint_adapters, plain, strict=True):
+            w = with_hints[adapter.base_label]
+            boosting.append({"label": adapter.base_label, "with": w["entities"],
+                             "without": v["entities"], "entities_n": w["entities_n"],
+                             "wer_with": w["wer"], "wer_without": v["wer"]})
     cut_clips(scored["largest_errors"], jobs, out_dir)
     summary = {
         "stage": "offline_stt",
@@ -119,6 +139,8 @@ def run_stage(export_dir: Path, refs: list[Reference], meta: RefsMeta, refs_path
                    "caller_utterances": sum(1 for t in turns if t.speaker == "caller"),
                    "stt_ready_calls": len(export_jobs(export_dir, turns))},
         "references": refs_summary(refs, meta),
+        "keyword_boosting": boosting,
+        "load": load,
         **scored,
     }
     (out_dir / "stt.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
@@ -153,3 +175,25 @@ def cut_clips(errors: list[dict], jobs: list[Job], out_dir: Path, pad_s: float =
         name = "".join(c if c.isalnum() else "_" for c in x["utterance_id"]) + ".wav"
         write_wav(clip_dir / name, audio.slice(start, end), audio.sample_rate)
         x["clip"] = f"stt/clips/{name}"
+
+
+def run_load(adapters: list, jobs: list[Job], streams: int, speed: float, vad: str) -> list[dict]:
+    """S8: the longest call streamed `streams` times at once to each vendor."""
+    from .metrics import percentile
+
+    job = max(jobs, key=lambda j: max(t.end for t in j.turns) - j.turns[0].call_started_at)
+    out = []
+    for adapter in adapters:
+        res = asyncio.run(run_vendor(adapter, [job] * streams, concurrency=streams,
+                                     speed=speed, vad=vad))
+        lat = [u["latency_ms"] for u in res["utterances"] if u["latency_ms"] is not None]
+        codes = sorted({c["close_code"] for c in res["calls"] if c["close_code"]})
+        out.append({
+            "label": adapter.label, "streams": streams,
+            "vendor_errors": sum(1 for c in res["calls"] if c["error_kind"] == "vendor"),
+            "client_hangups": sum(1 for c in res["calls"] if c["error_kind"] == "client_hangup"),
+            "close_codes": codes,
+            "p50": percentile(lat, 50) if res["latency_measured"] else None,
+            "p90": percentile(lat, 90) if res["latency_measured"] else None,
+        })
+    return out

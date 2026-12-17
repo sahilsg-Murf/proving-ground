@@ -6,4 +6,6 @@ limits: murf
 # Murf BVC is a Finch flag (bvc=true), not a separate filter. It adds about 110 ms
 # and cannot be combined with diarization.
 stt_flag: bvc
+runs_on: Murf cloud
+no_diarization: true
 bindings: []

@@ -3,6 +3,7 @@ display: Krisp BVC
 arm: bvc
 provider: krisp
 limits: krisp
+runs_on: agent CPU
 bindings:
   - framework: pipecat
     module: pipecat.audio.filters.krisp_viva_filter

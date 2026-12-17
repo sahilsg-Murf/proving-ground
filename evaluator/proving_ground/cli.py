@@ -326,35 +326,42 @@ def stt() -> None:
 
 
 def _adapters(arms, replay_dir, catalog):
-    from .stt.adapters.pipecat import PipecatAdapter, build_kwargs, import_object  # noqa: PLC0415
-    from .stt.adapters.replay import ReplayAdapter  # noqa: PLC0415
+    from .stt.build import BuildError, make_adapter  # noqa: PLC0415
 
-    adapters = []
     store = None if replay_dir else KeyStore()
+    out = []
     for arm in arms:
-        if replay_dir:
-            script = Path(replay_dir) / f"{arm.vendor}.jsonl"
-            if not script.exists():
-                fail(f"no replay script for {arm.label}: {script}")
-            adapters.append(ReplayAdapter(script, arm.label, arm.vendor))
-            continue
-        binding = catalog.match(arm.service or "")
-        if binding is None or binding.framework != "pipecat":
-            fail(f"{arm.label}: only Pipecat services run in Stage 2 so far "
-                 f"({arm.service or 'no service named in the plan'})")
-        if binding.transport != "websocket":
-            fail(f"{arm.label}: {binding.key} is a {binding.transport} service; candidates are "
-                 "tested over streaming endpoints only")
-        key = store.resolve(arm.provider)
-        if key is None:
-            fail(f"{arm.label}: key missing. Run `pg keys add {arm.provider}`.")
+        script = Path(replay_dir) / f"{arm.vendor}.jsonl" if replay_dir else None
         try:
-            cls = import_object(arm.service)
-            kwargs = build_kwargs(arm.args, arm.nested, cls)
-        except (ImportError, AttributeError, ValueError, TypeError) as exc:
-            fail(f"{arm.label}: cannot build {arm.service}: {type(exc).__name__}: {exc}")
-        adapters.append(PipecatAdapter(cls, kwargs, arm.label, arm.vendor, api_key=key))
-    return adapters
+            out.append(make_adapter(arm, catalog, store, script))
+        except BuildError as exc:
+            fail(str(exc))
+    return out
+
+
+def _nohint_adapters(arms, replay_dir, catalog):
+    """S7: the same arms with every keyword-hint argument removed."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    from .stt.build import BuildError, make_adapter  # noqa: PLC0415
+
+    store = None if replay_dir else KeyStore()
+    out = []
+    for arm in arms:
+        binding = catalog.match(arm.service or "")
+        paths = set(binding.fields.get("keywords", [])) if binding else set()
+        hinted = {k for k in arm.args if k in paths}
+        if not hinted:
+            continue
+        bare = replace(arm, args={k: v for k, v in arm.args.items() if k not in hinted})
+        script = Path(replay_dir) / f"{arm.vendor}.nohints.jsonl" if replay_dir else None
+        try:
+            adapter = make_adapter(bare, catalog, store, script, label=f"{arm.label} · no hints")
+        except BuildError as exc:
+            fail(str(exc))
+        adapter.base_label = arm.label
+        out.append(adapter)
+    return out
 
 
 @stt.command("run")
@@ -372,11 +379,16 @@ def _adapters(arms, replay_dir, catalog):
               help="1 is recorded speed. Time to final is measured only at 1.")
 @click.option("--concurrency", default=4, show_default=True, help="Calls at once per vendor.")
 @click.option("--vad", type=click.Choice(["oracle", "none"]), default="oracle", show_default=True)
+@click.option("--hints-ab", is_flag=True,
+              help="S7: also run each arm without its keyword hints and compare entities.")
+@click.option("--load-streams", default=0, show_default=True,
+              help="S8: parallel streams per vendor (use the plan's peak with --load-peak).")
+@click.option("--load-peak", is_flag=True, help="S8 at [agent] peak_concurrent_calls.")
 @click.option("--replay", "replay_dir", type=click.Path(exists=True, file_okay=False),
               help="Deterministic replay scripts instead of live services (tests and demos).")
 @click.option("--out", default="pg-out", type=click.Path(file_okay=False), show_default=True)
 def stt_run(export_dir, refs_path, repo, plan, only, setup_json, accept_open_setup, speed,
-            concurrency, vad, replay_dir, out):
+            concurrency, vad, hints_ab, load_streams, load_peak, replay_dir, out):
     """Stream every caller channel to every STT arm in the plan, score, and report."""
     from .refs.model import RefsError, load_refs  # noqa: PLC0415
     from .report.stt import render_stt  # noqa: PLC0415
@@ -407,6 +419,11 @@ def stt_run(export_dir, refs_path, repo, plan, only, setup_json, accept_open_set
     except RefsError as exc:
         fail(str(exc))
     adapters = _adapters(arms, replay_dir, catalog)
+    nohint = _nohint_adapters(arms, replay_dir, catalog) if hints_ab else []
+    if load_peak:
+        load_streams = int(p.agent.get("peak_concurrent_calls") or 0)
+        if not load_streams:
+            fail("--load-peak needs [agent] peak_concurrent_calls in the plan")
     keywords = list(p.agent.get("entities", []))
     for arm in arms:
         for k, v in arm.args.items():
@@ -424,7 +441,8 @@ def stt_run(export_dir, refs_path, repo, plan, only, setup_json, accept_open_set
         summary = run_stage(Path(export_dir), refs_, meta, Path(refs_path), adapters, out_dir,
                             roles={a.label: a.role for a in arms}, speed=speed,
                             concurrency=concurrency, vad=vad, keywords=keywords,
-                            context=context, progress=progress)
+                            context=context, progress=progress, nohint_adapters=nohint,
+                            load_streams=load_streams)
     except StageError as exc:
         fail(str(exc))
     (out_dir / "OfflineSTT.html").write_text(render_stt(summary, _available(out_dir)))
@@ -439,6 +457,78 @@ def stt_run(export_dir, refs_path, repo, plan, only, setup_json, accept_open_set
 
 def _available(out_dir: Path) -> set[str]:
     return {p.name for p in Path(out_dir).glob("*.html")}
+
+
+@main.group()
+def bvc() -> None:
+    """Stage 3: noise and background voice cancellation."""
+
+
+@bvc.command("run")
+@click.argument("export_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--refs", "refs_path", required=True, type=click.Path(exists=True, dir_okay=False))
+@click.option("--path", "repo", default=".", type=click.Path(exists=True, file_okay=False))
+@click.option("--plan", type=click.Path(exists=True, dir_okay=False))
+@click.option("--share", default=0.2, show_default=True, help="Share of calls taken as noisy.")
+@click.option("--compare-stt", help="STT vendor for the filter comparison table.")
+@click.option("--setup", "setup_json", type=click.Path(dir_okay=False))
+@click.option("--accept-open-setup", is_flag=True)
+@click.option("--speed", default=1.0, show_default=True)
+@click.option("--concurrency", default=4, show_default=True)
+@click.option("--vad", type=click.Choice(["oracle", "none"]), default="oracle", show_default=True)
+@click.option("--replay", "replay_dir", type=click.Path(exists=True, file_okay=False),
+              help="Replay scripts <stt vendor>.<filter>.jsonl; filters become a noise gate.")
+@click.option("--out", default="pg-out", type=click.Path(file_okay=False), show_default=True)
+def bvc_run(export_dir, refs_path, repo, plan, share, compare_stt, setup_json,
+            accept_open_setup, speed, concurrency, vad, replay_dir, out):
+    """Noisiest calls through each filter, then each STT arm; writes BVC.html."""
+    from .bvc.run import plan_filters, run_stage3  # noqa: PLC0415
+    from .refs.model import RefsError, load_refs  # noqa: PLC0415
+    from .report.bvc import render_bvc  # noqa: PLC0415
+    from .stt.build import BuildError, make_adapter  # noqa: PLC0415
+    from .stt.run import StageError, plan_arms, setup_gate  # noqa: PLC0415
+
+    p = _plan(repo, plan)
+    catalog = load_catalog()
+    out_dir = Path(out)
+    try:
+        arms = plan_arms(p, catalog)
+        filters, notes = plan_filters(p, catalog, arms)
+    except StageError as exc:
+        fail(str(exc))
+    if not arms:
+        fail("the plan has no STT arms; Stage 3 runs filters through them")
+    gate = setup_gate(arms, Path(setup_json) if setup_json else out_dir / "setup.json",
+                      accept_open_setup)
+    if gate:
+        fail("Stage 1 is not clean for these STT arms:\n  " + "\n  ".join(gate))
+    try:
+        refs_, meta = load_refs(Path(refs_path))
+    except RefsError as exc:
+        fail(str(exc))
+    store = None if replay_dir else KeyStore()
+
+    def make_stt(arm, filter_key):
+        script = Path(replay_dir) / f"{arm.vendor}.{filter_key}.jsonl" if replay_dir else None
+        label = f"{arm.label} · {filter_key}"
+        try:
+            return make_adapter(arm, catalog, store, script, label=label)
+        except BuildError as exc:
+            fail(str(exc))
+
+    try:
+        summary = run_stage3(Path(export_dir), refs_, meta, arms, filters, make_stt, out_dir,
+                             share=share, speed=speed, concurrency=concurrency, vad=vad,
+                             replay=bool(replay_dir), compare_stt=compare_stt, notes=notes,
+                             context={"customer": p.agent.get("customer"),
+                                      "agent": p.agent.get("name")})
+    except StageError as exc:
+        fail(str(exc))
+    (out_dir / "BVC.html").write_text(render_bvc(summary, _available(out_dir)))
+    for c in summary["compared"]:
+        wer = "—" if c["wer"] is None else f"{c['wer'] * 100:.1f}%"
+        say(f"{c['label']}: WER on noisy calls {wer}")
+    say(f"\nreport: {out_dir / 'BVC.html'}")
 
 
 @main.group()

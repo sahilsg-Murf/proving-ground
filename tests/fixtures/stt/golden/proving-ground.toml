@@ -14,6 +14,7 @@ label = "Murf Finch-Indic"
 service = "pipecat.services.murf.stt.FinchSTTService"
 [candidates.args]
 "params.model" = "finch-indic"
+"params.keywords" = ["EMI"]
 
 [[candidates]]
 arm = "stt"

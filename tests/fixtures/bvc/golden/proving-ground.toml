@@ -1,0 +1,28 @@
+[agent]
+name = "collections-hi-en"
+customer = "Lending Co."
+diarization = false
+frontend_noise_cancellation = false
+
+[[candidates]]
+arm = "stt"
+vendor = "murf"
+label = "Murf Finch-Indic"
+service = "pipecat.services.murf.stt.FinchSTTService"
+[candidates.args]
+"params.model" = "finch-indic"
+
+[[candidates]]
+arm = "stt"
+vendor = "deepgram"
+role = "incumbent"
+label = "Deepgram Nova-3"
+service = "pipecat.services.deepgram.stt.DeepgramSTTService"
+[candidates.args]
+"live_options.model" = "nova-3"
+
+[[candidates]]
+arm = "bvc"
+vendor = "krisp"
+label = "Krisp BVC Telephony"
+service = "pipecat.audio.filters.krisp_viva_filter.KrispVivaFilter"

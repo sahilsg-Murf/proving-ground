@@ -4,8 +4,8 @@ An open-source playbook and Python CLI (`pg`). It lets a coding agent test, comp
 switch the STT and TTS vendors in a voice agent, in stages, on the team's own calls. Murf is
 one candidate among several, with no special treatment in the tests.
 
-Status: **milestone M3 in progress** of [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). Setup checks and
-keys (M2) are done; the export contract and Stage 2 offline STT are in; BVC (Stage 3) is next.
+Status: milestones M2 (setup checks and keys) and M3 (export, offline STT, noise and BVC) of
+[docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) are built and tested offline.
 
 ## What works today
 
@@ -21,7 +21,9 @@ keys (M2) are done; the export contract and Stage 2 offline STT are in; BVC (Sta
 | `pg refs build <export>` | 2 | Runs the internal reference pipeline (`--cmd` or `$PG_REFS_CMD`) with every tested vendor left out as teacher or judge |
 | `pg refs check <export> --refs refs.jsonl` | 2 | Statuses, coverage, and no tested vendor among the teachers |
 | `pg stt run <export> --refs refs.jsonl` | 2 | Streams each caller channel to every STT arm in the plan at recorded speed; writes `pg-out/stt.json` and `pg-out/OfflineSTT.html` |
+| `pg stt run … --hints-ab --load-peak` | 2 | Adds S7 (entities with and without keyword hints) and S8 (parallel streams at the plan's peak) |
 | `pg report stt` | 2 | Re-renders `OfflineSTT.html` from `pg-out/stt.json` |
+| `pg bvc run <export> --refs refs.jsonl` | 3 | Noisiest calls through each filter (none, standalone filters in the plan, filters inside an STT), then each STT arm: N1 to N4; writes `BVC.html` |
 
 `pg setup check` exits 1 while any check fails, so CI can gate on it. `pg stt run` refuses
 to start while Stage 1 still fails for an STT arm (`--accept-open-setup` overrides), refuses

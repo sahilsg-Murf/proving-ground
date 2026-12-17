@@ -242,3 +242,23 @@ def test_vendor_error_text_never_keeps_a_key():
     run = asyncio.run(stream_call(Leaky(), "c", b"\0\0" * 800, 8000, [], speed=0))
     assert run.error_kind == "vendor"
     assert CANARY not in json.dumps(run.to_json())
+
+
+def test_keyword_boosting_and_load(tmp_path):
+    result, out = run_golden(tmp_path, "--accept-open-setup", "--hints-ab", "--load-streams",
+                             "12")
+    assert result.exit_code == 0, result.output
+    s = json.loads((out / "stt.json").read_text())
+    # Only Murf carries hints in the plan; without them it mishears "EMI" once.
+    assert [b["label"] for b in s["keyword_boosting"]] == ["Murf Finch-Indic"]
+    b = s["keyword_boosting"][0]
+    assert b["with"] == 1.0 and b["without"] == pytest.approx(2 / 3)
+    # S8: the longest call (c-1001) streamed 12 times at once per vendor.
+    load = {x["label"]: x for x in s["load"]}
+    assert all(x["streams"] == 12 and x["vendor_errors"] == 0 for x in load.values())
+    assert load["Murf Finch-Indic"]["p50"] == pytest.approx(200)
+    html = (out / "OfflineSTT.html").read_text()
+    mock = MOCK.read_text()
+    for needle in ("Keyword boosting", "Entities, with hints", "Entities, without hints",
+                   "Load at peak concurrency", "Parallel streams", "Close codes"):
+        assert needle in html and needle in mock, needle

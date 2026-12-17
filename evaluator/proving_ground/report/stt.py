@@ -156,6 +156,36 @@ def _errors(s: dict) -> str:
         "Client hang-ups are streams the runner closed itself; they are not vendor errors.")
 
 
+def _boosting(s: dict) -> str:
+    rows = []
+    for b in s.get("keyword_boosting") or []:
+        diff = (None if b["with"] is None or b["without"] is None
+                else (b["with"] - b["without"]) * 100)
+        rows.append([e(b["label"]), num(pct(b["with"], 0)), num(pct(b["without"], 0)),
+                     num("—" if diff is None else f"{diff:+.0f} pts")])
+    if not rows:
+        return ""
+    return section("Keyword boosting", table(
+        [("Vendor", "34%"), ("Entities, with hints", "22%"), ("Entities, without hints", "22%"),
+         ("Difference", "22%")], rows),
+        "The same audio run twice: with the team's product and account terms as hints, "
+        "and with no hints.")
+
+
+def _load(s: dict) -> str:
+    rows = [[e(x["label"]), num(f"{x['streams']:,}"), num(f"{x['vendor_errors']:,}"),
+             num(f"{x['client_hangups']:,}"),
+             num(", ".join(str(c) for c in x["close_codes"]) or "none"),
+             num(f"{_ms(x['p50'])} / {_ms(x['p90'])}")] for x in s.get("load") or []]
+    if not rows:
+        return ""
+    return section("Load at peak concurrency", table(
+        [("Vendor", "28%"), ("Parallel streams", "14%"), ("Vendor errors", "14%"),
+         ("Client hang-ups", "14%"), ("Close codes", "14%"),
+         ("Time to final P50 / P90 ms", "16%")], rows),
+        "The longest call streamed many times at once to each vendor.")
+
+
 def _largest(s: dict) -> str:
     if not s["largest_errors"]:
         return ""
@@ -179,7 +209,7 @@ def render_stt(s: dict, available: set[str] | None = None) -> str:
     ctx = s.get("context", {})
     bits = [ctx.get("customer"), ctx.get("agent"), ctx.get("stack")]
     body = (conclusion(build_conclusion(s)) + _refs_section(s) + _results(s) + _by_language(s)
-            + _errors(s) + _largest(s) + PLAY_JS)
+            + _boosting(s) + _errors(s) + _load(s) + _largest(s) + PLAY_JS)
     return page(
         title="Stage 2 offline STT", current="OfflineSTT.html",
         h1="Stage 2 · Offline STT: accuracy on your own caller audio",

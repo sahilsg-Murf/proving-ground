@@ -57,6 +57,8 @@ ignore = ["S101", "S603", "S607", "UP031"]
 # The page shell mirrors docs/report-mocks line for line.
 "evaluator/proving_ground/report/layout.py" = ["E501"]
 "tests/e2e/*" = ["E501", "S603"]
+# Fixture scripts keep one scripted final per line, readable against the expected file.
+"tests/fixtures/*/make_golden.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["proving_ground"]

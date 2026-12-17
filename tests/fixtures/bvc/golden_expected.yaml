@@ -1,0 +1,11 @@
+# Hand-worked from make_golden.py. 17 reference words on the noisy calls n-3 and n-4.
+noisy_calls: [n-4, n-3]       # n-4: background 150 plus TV bursts while the agent talks
+compare_stt: Murf Finch-Indic
+compared:
+  none:  {wer: 0.176471, false_interruptions_per_10: 10.0}  # kitni, rahe, dropped bataiye; 2 bursts / 2 calls
+  krisp: {wer: 0.058824, false_interruptions_per_10: 0.0}   # the gate removes both bursts
+  murf:  {wer: 0.0, false_interruptions_per_10: 10.0, added_latency_ms: 110.0}  # after VAD; 310 - 200 ms
+matrix:
+  murf: {none: 0.176471, krisp: 0.058824, murf: 0.0}
+  deepgram: {none: 0.235294, krisp: 0.117647, murf: null}
+deepgram_none_early_cutoffs: 0.25   # "haan main" final at 1.8 s, speech ends 2.5 s
